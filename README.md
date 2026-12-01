@@ -310,6 +310,30 @@ Anything written here appears under the video (or is the whole post, for a writt
   The post links back to those chapters ("From the book").
 - **Inside the chapter text:** write a normal Markdown link, e.g. `[watch what happened next](/journal/rain-night/)`. Links to the Journal get a ▶ in front. Any other link to a page on the site works the same way, and both kinds are tracked.
 
+## Email list
+
+Instagram decides who sees your posts. An email list is yours, and it's where "come back for the next chapter" actually happens. The site offers **Chapter 1 as a PDF plus every new chapter by email**, in all three languages:
+- right after the first chapter on the home page (the Instagram landing page);
+- at the end of every chapter;
+- under every Journal post;
+- on its own page at `/subscribe/` for your Instagram bio and stories: `https://YOURSITE/subscribe/?utm_source=instagram&utm_medium=bio`;
+- as a footer link.
+
+After signing up, the reader gets the Chapter 1 PDF to download straight away, and the signup boxes disappear for them.
+
+**Where signups go**
+- **Always:** they're saved in Netlify Blobs (store `subscribers`, one entry per email address, with language, which form, and where they first came from), so none are lost even before an email service is set up. To see them: Netlify → your site → **Blobs**.
+- **For sending emails, connect MailerLite.** It has a free plan with automations; check its current limits.
+  1. In MailerLite, create a group (e.g. "Book readers"). To send welcome emails in each language, create one group per language.
+  2. **Integrations → API → Generate new token.**
+  3. In Netlify → Site configuration → Environment variables, add `MAILERLITE_API_KEY` and `MAILERLITE_GROUP_ID`. Optionally add `MAILERLITE_GROUP_ID_PT` and `MAILERLITE_GROUP_ID_ES` so Portuguese and Spanish signups land in their own groups. Redeploy.
+  4. In MailerLite, make an **automation**: "When subscriber joins group" → send a welcome email with the Chapter 1 PDF link (`https://YOURSITE/pdfs/en/chapter-01-v1.pdf`) and a link back to the site.
+  5. For new chapters, send a campaign when you release. Or point an RSS campaign at `/rss.xml` (`/pt/rss.xml`, `/es/rss.xml`), if your plan includes it, so new chapters go out automatically.
+
+  New signups from then on are added to MailerLite as they happen. To bring over earlier ones, copy them out of the Blobs store and use MailerLite's import.
+
+**Spam:** the form has a hidden field that only bots fill in, and ignores submissions made faster than a person could type. Signing up twice is harmless.
+
 ## Analytics (PostHog)
 
 1. Copy your Project API key from PostHog (Project settings → *Project API key*, starts with `phc_`).
@@ -435,9 +459,21 @@ Every video event includes `video` (the post's slug), `title`, `lang`, `duration
 
 **Do chapters send people to videos, and back?** Trends on `related_content_clicked` by `location`, and `journal_chapter_clicked` by `chapter`.
 
+### Email signup events
+
+| Event | When | Extra properties |
+|---|---|---|
+| `section_viewed` | A signup box scrolled into view | `section` = email_capture_home / email_capture_chapter_end / email_capture_journal / email_capture_subscribe_page |
+| `email_capture_submitted` | Tapped the button | `location` |
+| `email_capture_succeeded` | Signed up | `location`, `new` (false if already on the list) |
+| `email_capture_failed` | Didn't go through | `location`, `reason` (email/server/network) |
+| `email_subscribed` | **Sent by the server** for each signup, so it counts even if the page closes. Use this for totals | `lang`, `source`, `ref`, `new`, `provider_synced` |
+
+No email address is ever sent to PostHog. **Signup rate per placement:** Funnel `section_viewed` (section = email_capture_…) → `email_capture_succeeded`, broken down by `section`/`location`.
+
 ### Properties on every event
 
-`lang` (`en`/`pt`/`es`), `page_type` (home, chapters, chapter, journal, journal_post, preview, buy, downloads, 404, offline, …), `display_mode` (browser vs. installed app), `in_app_browser`, `is_supporter`, and the reader's display settings.
+`lang` (`en`/`pt`/`es`), `page_type` (home, chapters, chapter, journal, journal_post, preview, buy, downloads, 404, offline, …), `display_mode` (browser vs. installed app), `in_app_browser`, `is_supporter`, `is_subscriber`, and the reader's display settings.
 
 To track new buttons without writing code, add `data-track="event_name"` and `data-prop-anything="value"` to any element.
 

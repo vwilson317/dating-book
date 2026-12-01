@@ -37,6 +37,14 @@ function pageType(): string {
   return path.slice(1).split('/')[0] || 'other';
 }
 
+function isSubscriber(): boolean {
+  try {
+    return !!localStorage.getItem('subscribed');
+  } catch {
+    return false;
+  }
+}
+
 function isSupporter(): boolean {
   try {
     return !!localStorage.getItem('supporter');
@@ -65,6 +73,7 @@ export function initAnalytics() {
     page_type: pageType(),
     site_design: 'stitch', // compare against events from before the redesign, which don't have this
     is_supporter: isSupporter(),
+    is_subscriber: isSubscriber(),
     ...prefsForAnalytics(loadPrefs()),
     ...environmentForAnalytics(),
   });

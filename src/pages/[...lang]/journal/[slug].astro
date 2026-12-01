@@ -5,6 +5,7 @@ import { render } from 'astro:content';
 import Base from '../../../layouts/Base.astro';
 import VideoPlayer from '../../../components/VideoPlayer.astro';
 import JournalCard from '../../../components/JournalCard.astro';
+import EmailCapture from '../../../components/EmailCapture.astro';
 import Icon from '../../../components/home/Icon.astro';
 import { SITE, instagramUrl } from '../../../site.config';
 import { journalSchema, abs } from '../../../lib/seo';
@@ -129,6 +130,8 @@ const videoMime = video && /\.webm(\?|$)/i.test(video.src) ? 'video/webm' : 'vid
           {s.sharePost}
         </button>
       </div>
+
+      <EmailCapture lang={lang} location="journal" />
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
         {

@@ -3,12 +3,14 @@ import { initSettings } from './settings';
 import { initProgressUI } from './progress';
 import { initFeedback } from './feedback';
 import { initSupport } from './support';
+import { initEmailCapture } from './email';
 
 initAnalytics();
 initSettings();
 initProgressUI();
 initFeedback();
 initSupport();
+initEmailCapture();
 
 // ---- Click tracking -------------------------------------------------------
 // Any element with data-track="event_name" sends that event when clicked.

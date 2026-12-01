@@ -22,9 +22,9 @@ export const GET: APIRoute = async ({ site }) => {
   type Entry = { loc: string; lastmod?: Date | null; alternates: Partial<Record<Lang, string>>; video?: Video };
   const entries: Entry[] = [];
 
-  for (const p of ['/', '/chapters/', '/downloads/', '/buy/', '/contact/', '/quiz/']) {
+  for (const p of ['/', '/chapters/', '/downloads/', '/buy/', '/contact/', '/quiz/', '/subscribe/']) {
     const alternates = Object.fromEntries(LANG_CODES.map((l) => [l, localePath(l, p)]));
-    for (const l of LANG_CODES) entries.push({ loc: localePath(l, p), lastmod: ['/quiz/', '/contact/', '/buy/'].includes(p) ? null : newest(l), alternates });
+    for (const l of LANG_CODES) entries.push({ loc: localePath(l, p), lastmod: ['/quiz/', '/contact/', '/buy/', '/subscribe/'].includes(p) ? null : newest(l), alternates });
   }
   for (const l of LANG_CODES) {
     for (const c of byLang[l]) {

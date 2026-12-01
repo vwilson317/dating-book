@@ -134,6 +134,8 @@ const showSupport = !preview && !/\/(buy|thanks)\/?$/.test(path);
           if (p.spacing === 'relaxed') d.dataset.spacing = 'relaxed';
           // Contribute asks marked data-support-gate show once a chapter was read for real (src/scripts/support.ts)
           if (localStorage.getItem('support-ready')) d.dataset.supportReady = '';
+          // Email signup boxes stay hidden for readers who already signed up (src/scripts/email.ts)
+          if (localStorage.getItem('subscribed')) d.dataset.subscribed = '';
         } catch (e) {}
         // Same check as inAppBrowser() in analytics.ts. Set early so the simpler page never flashes.
         if (/Instagram|FBAN|FBAV|FB_IAB|musical_ly|TikTok|BytedanceWebview/i.test(navigator.userAgent)) {
@@ -308,6 +310,7 @@ const showSupport = !preview && !/\/(buy|thanks)\/?$/.test(path);
           <div class="lg:col-span-4 flex flex-col gap-space-sm">
             <h2 class="font-label-lg text-label-lg text-on-surface font-bold uppercase tracking-wider">{s.footerCommunity}</h2>
             <div class="flex flex-col gap-space-xs">
+              <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" href={localePath(lang, '/subscribe/')} data-track="nav_clicked" data-prop-to={localePath(lang, '/subscribe/')} data-prop-location="footer">{s.footerEmail}</a>
               <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" href={instagramUrl} data-track="instagram_clicked" data-prop-location="footer" rel="me noopener">@{SITE.instagram}</a>
               {feedbackOn && <a href="#" class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" data-wa-general={s.waGeneralMsg} data-source="footer" rel="noopener" target="_blank">{s.footerFeedback.replace(/^💬\s*/, '')}</a>}
               {tiers.length > 0 && <a class="font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors" href={localePath(lang, '/buy/')} data-track="buy_page_clicked" data-prop-location="footer">{buy[lang].footerLink.replace(/^☕\s*/, '')}</a>}
@@ -407,6 +410,7 @@ const showSupport = !preview && !/\/(buy|thanks)\/?$/.test(path);
       <span aria-hidden="true">↑</span>
     </button>
 
+    <script type="application/json" id="email-messages" set:html={JSON.stringify({ email: s.emailErrEmail, server: s.emailErrServer, network: s.emailErrNetwork })} />
     <script type="application/json" id="lang-zones" set:html={JSON.stringify(Object.fromEntries(liveLangs.map((l) => [l, LANGS[l].timeZones])))} />
     {feedbackOn && <div id="wa-config" hidden data-number={SITE.whatsapp} data-name={SITE.authorFirstName} />}
 

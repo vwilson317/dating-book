@@ -1,0 +1,36 @@
+---
+// /subscribe/: the email signup on its own, for the Instagram bio and stories.
+// Link: https://YOURSITE/subscribe/?utm_source=instagram&utm_medium=bio
+import Base from '../../layouts/Base.astro';
+import EmailCapture from '../../components/EmailCapture.astro';
+import { getPublishedChapters, chapterUrl } from '../../lib/content';
+import { langPaths, localePath, t, type Lang } from '../../i18n/ui';
+import { pageSchema } from '../../lib/seo';
+
+export const getStaticPaths = langPaths;
+
+const lang = Astro.props.lang as Lang;
+const s = t(lang);
+const first = (await getPublishedChapters(lang)).find((c) => c.data.number === 1);
+---
+
+<Base
+  lang={lang}
+  title={s.emailTitle}
+  description={s.subscribeDescription}
+  jsonLd={pageSchema(lang, Astro.site, s.emailTitle, localePath(lang, '/subscribe/'))}
+  stitch
+>
+  <div class="w-full bg-background text-on-surface">
+    <div class="w-full max-w-2xl mx-auto px-margin-mobile md:px-margin py-space-lg lg:py-space-xl flex flex-col gap-space-md">
+      <EmailCapture lang={lang} location="subscribe_page" standalone />
+      {
+        first && (
+          <a class="self-center font-label-lg text-label-lg text-primary hover:text-botanical-deep" href={chapterUrl(first)} data-track="nav_clicked" data-prop-to="chapter_1" data-prop-location="subscribe_page">
+            {s.readOnline}
+          </a>
+        )
+      }
+    </div>
+  </div>
+</Base>

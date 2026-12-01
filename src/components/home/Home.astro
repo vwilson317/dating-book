@@ -10,6 +10,7 @@ import { buy } from '../../i18n/buy';
 import Placeholder from '../Placeholder.astro';
 import HomeChapter from './HomeChapter.astro';
 import Icon from './Icon.astro';
+import EmailCapture from '../EmailCapture.astro';
 
 interface Props {
   lang: Lang;
@@ -104,6 +105,13 @@ const narrow = 'max-w-[1020px] mx-auto px-margin-mobile md:px-margin';
       </section>
     )
   }
+
+  <!-- Email signup, right after the first chapter: the readers who got this far are the ones worth keeping -->
+  <section class="w-full pb-space-md">
+    <div class={narrow}>
+      <EmailCapture lang={lang} location="home" />
+    </div>
+  </section>
 
   <!-- Featured chapter -->
   {
