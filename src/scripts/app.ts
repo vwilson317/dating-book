@@ -4,6 +4,7 @@ import { initProgressUI } from './progress';
 import { initFeedback } from './feedback';
 import { initSupport } from './support';
 import { initEmailCapture } from './email';
+import { initShare } from './share';
 
 initAnalytics();
 initSettings();
@@ -11,6 +12,7 @@ initProgressUI();
 initFeedback();
 initSupport();
 initEmailCapture();
+initShare();
 
 // ---- Click tracking -------------------------------------------------------
 // Any element with data-track="event_name" sends that event when clicked.
@@ -69,47 +71,7 @@ const viewed = new IntersectionObserver(
 );
 document.querySelectorAll('[data-track-view]').forEach((el) => viewed.observe(el));
 
-// ---- Share buttons --------------------------------------------------------
-// Clipboard access is unreliable in in-app browsers, so fall back to the older copy command.
-async function copyText(text: string, near: Element): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    const field = document.createElement('textarea');
-    field.value = text;
-    field.setAttribute('readonly', '');
-    field.style.position = 'fixed';
-    field.style.opacity = '0';
-    near.after(field); // beside the button, because the page behind an open dialog can't be selected
-    field.select();
-    const ok = document.execCommand('copy');
-    field.remove();
-    return ok;
-  }
-}
-
-document.querySelectorAll<HTMLButtonElement>('[data-share]').forEach((btn) => {
-  btn.addEventListener('click', async () => {
-    const data = { title: btn.dataset.shareTitle || document.title, url: btn.dataset.share || location.href };
-    // The native share sheet is missing or fails inside Instagram's browser, so copy the link there.
-    const useSheet = !!navigator.share && !inAppBrowser();
-    try {
-      if (useSheet) {
-        await navigator.share(data);
-      } else {
-        const copied = await copyText(data.url, btn);
-        const old = btn.textContent;
-        btn.textContent = copied ? btn.dataset.copied || 'Link copied' : data.url; // show it to copy by hand
-        setTimeout(() => (btn.textContent = old), copied ? 2000 : 8000);
-        if (!copied) return;
-      }
-      track('shared', { url: data.url, method: useSheet ? 'native' : 'clipboard', location: btn.dataset.shareLocation ?? 'page' });
-    } catch {
-      /* user cancelled */
-    }
-  });
-});
+// ---- Share buttons: see share.ts ----
 
 // ---- Back to top ----------------------------------------------------------
 const toTop = document.getElementById('to-top');

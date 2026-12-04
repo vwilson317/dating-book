@@ -13,6 +13,7 @@
 @source '../components/Feedback.astro';
 @source '../components/JournalCard.astro';
 @source '../components/EmailCapture.astro';
+@source '../components/ShareSheet.astro';
 @source '../pages/[...lang]/subscribe.astro';
 @source '../components/VideoPlayer.astro';
 @source '../pages/[...lang]/journal/*.astro';

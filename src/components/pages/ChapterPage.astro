@@ -65,6 +65,13 @@ const wrap = 'w-full max-w-[1280px] mx-auto px-margin-mobile md:px-margin lg:px-
       </div>
       <div class="flex items-center gap-space-xs sm:gap-space-sm shrink-0">
         {
+          !preview && (
+            <button type="button" class="p-1.5 rounded-lg bg-surface hover:bg-surface-container text-on-surface-variant hover:text-primary shadow-sm transition-colors flex items-center justify-center" data-share={shareUrl} data-share-title={`${title} · ${s.bookTitle}`} data-share-location="reader_bar" aria-label={s.share} title={s.share}>
+              <Icon name="share" class="text-[19px]" />
+            </button>
+          )
+        }
+        {
           related.length > 0 && (
             <a class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface hover:bg-surface-container text-primary font-label-sm text-label-sm shadow-sm transition-all" href={extrasHref} aria-label={s.extrasTitle} {...extrasProps('reader_bar')}>
               <Icon name="smart_display" class="text-[17px] text-terracotta-accent" />

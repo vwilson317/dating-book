@@ -10,6 +10,7 @@ import { LANGS, LANG_CODES, DEFAULT_LANG, localePath, t, type Lang } from '../i1
 import { buy } from '../i18n/buy';
 import Support from '../components/Support.astro';
 import Icon from '../components/home/Icon.astro';
+import ShareSheet from '../components/ShareSheet.astro';
 import { chapterUrl, getJournal, getLiveLangs, getPublishedChapters } from '../lib/content';
 
 interface Props {
@@ -394,6 +395,8 @@ const showSupport = !preview && !/\/(buy|thanks)\/?$/.test(path);
         <input type="checkbox" name="awake" role="switch" />
       </label>
     </dialog>
+
+    <ShareSheet lang={lang} />
 
     <dialog id="ios-install" class="sheet">
       <h2>{s.iosTitle}</h2>
