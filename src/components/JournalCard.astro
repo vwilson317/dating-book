@@ -18,7 +18,7 @@ const lang = postLang(post);
 const s = t(lang);
 const kind = postKind(post);
 const image = postImage(post);
-const video = post.data.video;
+const duration = post.data.video?.duration ?? post.data.embed?.duration;
 const dataProps = Object.fromEntries(Object.entries({ post: postSlug(post), kind, location, ...props }).map(([k, v]) => [`data-prop-${k}`, v]));
 ---
 
@@ -44,7 +44,7 @@ const dataProps = Object.fromEntries(Object.entries({ post: postSlug(post), kind
               <Icon name="play_arrow" class={compact ? 'text-[22px]' : 'text-[32px]'} />
             </span>
           </span>
-          {video?.duration && <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/70 text-white font-label-sm text-label-sm">{formatClock(video.duration)}</span>}
+          {duration && <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/70 text-white font-label-sm text-label-sm">{formatClock(duration)}</span>}
         </>
       )
     }

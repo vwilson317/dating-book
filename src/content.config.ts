@@ -67,6 +67,16 @@ const journal = defineCollection({
         captions: z.string().optional(), // WebVTT file (.vtt); many people watch with the sound off
       })
       .optional(),
+    // An animated short or other interactive piece made as its own HTML page (in public/animations/),
+    // shown on the post in a frame. Counts as a video on cards. Use this or `video`, not both.
+    embed: z
+      .object({
+        src: z.string(), // e.g. /animations/are-you-toxic.html
+        orientation: z.enum(['landscape', 'portrait']).default('portrait'),
+        duration: z.number().optional(), // seconds, shown on cards
+        title: z.string().optional(), // for screen readers; defaults to the post title
+      })
+      .optional(),
   }),
 });
 

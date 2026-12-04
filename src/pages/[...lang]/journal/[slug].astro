@@ -51,6 +51,8 @@ const s = t(lang);
 const { Content } = await render(post);
 const kind = postKind(post);
 const video = post.data.video;
+const embed = post.data.embed;
+const embedDuration = video?.duration ?? embed?.duration;
 const slug = postSlug(post);
 const ogImage = postImage(post) ?? `/og/${lang}/journal/${slug}.png`;
 const shareUrl = new URL(postUrl(post), Astro.site).toString();
@@ -83,6 +85,23 @@ const videoMime = video && /\.webm(\?|$)/i.test(video.src) ? 'video/webm' : 'vid
         </section>
       )
     }
+    {
+      embed && (
+        <section class="w-full bg-[#141414] py-space-md md:py-space-lg flex flex-col items-center gap-space-sm" data-track-view="journal_embed">
+          <iframe
+            class:list={['journal-embed block border-0 rounded-2xl shadow-2xl bg-black', embed.orientation === 'portrait' ? 'journal-embed--portrait' : 'journal-embed--landscape']}
+            src={embed.src}
+            title={embed.title ?? post.data.title}
+            allow="fullscreen; autoplay"
+            loading="eager"
+          />
+          <a class="inline-flex items-center gap-1.5 font-label-md text-label-md text-white/80 hover:text-white" href={embed.src} target="_blank" rel="noopener" data-track="journal_embed_fullscreen" data-prop-post={slug}>
+            <Icon name="open_in_new" class="text-[17px]" />
+            {s.openFullScreen}
+          </a>
+        </section>
+      )
+    }
 
     <article
       class:list={[wrap, 'py-space-lg lg:py-space-xl flex flex-col gap-space-lg max-w-3xl']}
@@ -97,7 +116,7 @@ const videoMime = video && /\.webm(\?|$)/i.test(video.src) ? 'video/webm' : 'vid
         </a>
         <div class="flex flex-wrap items-center gap-space-sm font-label-md text-label-md text-on-surface-variant">
           <span class="px-3 py-1 rounded-full bg-primary/10 text-primary font-bold uppercase tracking-wider">{kind === 'video' ? s.kindVideo : s.kindPost}</span>
-          {video?.duration && <span class="inline-flex items-center gap-1"><Icon name="schedule" class="text-[16px] text-terracotta-accent" />{formatClock(video.duration)}</span>}
+          {embedDuration && <span class="inline-flex items-center gap-1"><Icon name="schedule" class="text-[16px] text-terracotta-accent" />{formatClock(embedDuration)}</span>}
           {kind === 'post' && <span class="inline-flex items-center gap-1"><Icon name="schedule" class="text-[16px] text-terracotta-accent" />{s.minRead(readingMinutes(post.body))}</span>}
           <span>{formatDate(post.data.published, lang)}</span>
           {post.data.location && <span class="text-terracotta-accent">{post.data.location}</span>}
@@ -160,6 +179,11 @@ const videoMime = video && /\.webm(\?|$)/i.test(video.src) ? 'video/webm' : 'vid
       )
     }
   </div>
+
+  <style>
+    .journal-embed--portrait { width: min(92vw, calc(82svh * 9 / 16), 460px); aspect-ratio: 9 / 16; }
+    .journal-embed--landscape { width: min(96vw, 1000px); aspect-ratio: 16 / 9; }
+  </style>
 
   <script>
     import { initJournal } from '../../../scripts/journal';

@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Are You Toxic? — Misadventures of a Gringo Dating Abroad</title>
+  <style>
+    :root {
+      --bg-dark: #121016;
+      --caption-bg: rgba(20, 16, 24, 0.86);
+      --accent-gold: #ffb703;
+      --accent-coral: #fb8500;
+      --text-light: #fffdf9;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    /* 9:16 Vertical Stage */
+    #stage-wrapper {
+      position: relative;
+      width: min(100vw, calc(100vh * 9 / 16));
+      height: min(100vh, calc(100vw * 16 / 9));
+      aspect-ratio: 9 / 16;
+      background: #000;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    svg#scene-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Top Progress Bar & Controls */
+    #top-hud {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #progress-container {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.28);
+      border-radius: 99px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    #progress-bar {
+      width: 0%;
+      height: 100%;
+      background: var(--accent-gold);
+      border-radius: 99px;
+      transition: width 0.08s linear;
+    }
+
+    .hud-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .badge {
+      background: rgba(20, 16, 24, 0.65);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      padding: 5px 10px;
+      border-radius: 99px;
+      backdrop-filter: blur(4px);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    button.ctrl-btn {
+      background: rgba(20, 16, 24, 0.72);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 99px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    button.ctrl-btn:hover {
+      background: rgba(255, 183, 3, 0.9);
+      color: #121016;
+      transform: scale(1.04);
+    }
+
+    /* Narrator Captions (Kept safely clear of top/bottom edges) */
+    #caption-box {
+      position: absolute;
+      bottom: 84px;
+      left: 22px;
+      right: 22px;
+      z-index: 15;
+      background: var(--caption-bg);
+      color: var(--text-light);
+      padding: 16px 20px;
+      border-radius: 16px;
+      border-left: 5px solid var(--accent-gold);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      font-size: clamp(16px, 2.35vh, 21px);
+      line-height: 1.38;
+      font-weight: 600;
+      text-align: left;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      pointer-events: none;
+    }
+
+    #caption-box.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .caption-tag {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--accent-gold);
+      margin-bottom: 4px;
+      font-weight: 800;
+    }
+
+    /* Scene Transition Curtain */
+    #fade-curtain {
+      position: absolute;
+      inset: 0;
+      background: #141018;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 12;
+      transition: opacity 0.3s ease;
+    }
+
+    /* Reusable SVG Animations */
+    @keyframes floatBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes pulseBeat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    @keyframes waveFlow {
+      0%, 100% { transform: translateX(0px); }
+      50% { transform: translateX(-18px); }
+    }
+
+    .bobbing {
+      animation: floatBob 2.4s ease-in-out infinite;
+    }
+
+    .speaker-pulse {
+      animation: pulseBeat 0.65s ease-in-out infinite;
+      transform-origin: center;
+      transform-box: fill-box;
+    }
+
+    .ocean-wave {
+      animation: waveFlow 4s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+
+<div id="stage-wrapper">
+  <!-- Top HUD -->
+  <div id="top-hud">
+    <div id="progress-container" title="Click to seek">
+      <div id="progress-bar"></div>
+    </div>
+    <div class="hud-row">
+      <span class="badge" id="timer-badge">00:00 / 01:00</span>
+      <div class="btn-group">
+        <button class="ctrl-btn" id="play-pause-btn">Pause</button>
+        <button class="ctrl-btn" id="replay-btn">↺ Replay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Narrator Caption Overlay -->
+  <div id="caption-box" class="visible">
+    <span class="caption-tag" id="caption-speaker">The Gringo</span>
+    <span id="caption-text">Loading...</span>
+  </div>
+
+  <!-- Smooth Transition Overlay -->
+  <div id="fade-curtain"></div>
+
+  <!-- Main 9:16 Vector Canvas (540 x 960 coordinate space) -->
+  <svg id="scene-svg" viewBox="0 0 540 960" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <!-- Sky Gradients for Time-of-Day Progression -->
+      <linearGradient id="sky-afternoon" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#4ea8de" />
+        <stop offset="55%" stop-color="#90e0ef" />
+        <stop offset="100%" stop-color="#ffe8a3" />
+      </linearGradient>
+
+      <linearGradient id="sky-golden" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f77f00" />
+        <stop offset="50%" stop-color="#fcbf49" />
+        <stop offset="100%" stop-color="#eae2b7" />
+      </linearGradient>
+
+      <linearGradient id="sky-dusk" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#3a0ca3" />
+        <stop offset="48%" stop-color="#b5179e" />
+        <stop offset="85%" stop-color="#f72585" />
+        <stop offset="100%" stop-color="#ff9e00" />
+      </linearGradient>
+
+      <linearGradient id="sky-night" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#0b0914" />
+        <stop offset="60%" stop-color="#1d1836" />
+        <stop offset="100%" stop-color="#2b224a" />
+      </linearGradient>
+
+      <linearGradient id="sand-grad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f6d58e" />
+        <stop offset="100%" stop-color="#e0a958" />
+      </linearGradient>
+
+      <linearGradient id="sea-grad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#0077b6" />
+        <stop offset="100%" stop-color="#00b4d8" />
+      </linearGradient>
+
+      <!-- Reusable Character Parts -->
+      <!-- The Gringo (Bearded, athletic build, tattooed right arm/chest, black swim shorts) -->
+      <g id="char-gringo">
+        <!-- Legs -->
+        <rect x="-26" y="75" width="18" height="75" rx="9" fill="#c68642" />
+        <rect x="8" y="75" width="18" height="75" rx="9" fill="#c68642" />
+        <!-- Shin Tattoo -->
+        <path d="M-21 100 Q-14 115 -22 130 M-16 105 L-12 122" stroke="#2b2d42" stroke-width="2.5" fill="none" opacity="0.75" />
+        <!-- Black Swim Trunks -->
+        <path d="M-32 45 L32 45 L35 90 L4 90 L0 78 L-4 90 L-35 90 Z" fill="#1b1b1e" />
+        <line x1="-30" y1="50" x2="30" y2="50" stroke="#ffffff" stroke-width="2" />
+        <!-- Torso -->
+        <path d="M-36 -35 C-36 -48, 36 -48, 36 -35 L32 48 L-32 48 Z" fill="#d49558" />
+        <!-- Chest & Shoulder Tattoo (Right side) -->
+        <path d="M-33 -32 C-15 -35, -4 -22, -6 -5 C-15 2, -28 -2, -33 -15 Z" fill="#2b2d42" opacity="0.45" />
+        <circle cx="-18" cy="-18" r="8" stroke="#1d1e2c" stroke-width="2" fill="none" opacity="0.5" />
+        <!-- Pecs & Abs subtle cartoon lines -->
+        <path d="M-24 -8 Q-12 -2 -2 -8 M2 -8 Q12 -2 24 -8" stroke="#a86b32" stroke-width="2" fill="none" />
+        <line x1="0" y1="-2" x2="0" y2="36" stroke="#a86b32" stroke-width="1.8" opacity="0.6" />
+        <!-- Left Arm (Untattooed) -->
+        <g id="gringo-left-arm">
+          <rect x="33" y="-34" width="16" height="68" rx="8" fill="#d49558" />
+        </g>
+        <!-- Right Arm (Full Sleeve Tattoo) -->
+        <g id="gringo-right-arm">
+          <rect x="-49" y="-34" width="16" height="68" rx="8" fill="#d49558" />
+          <path d="M-47 -25 L-35 -15 M-47 -10 L-35 0 M-47 5 L-35 15 M-46 20 L-36 26" stroke="#1d1e2c" stroke-width="3" opacity="0.65" />
+        </g>
+        <!-- Neck & Head -->
+        <rect x="-11" y="-56" width="22" height="16" rx="6" fill="#c68642" />
+        <rect x="-23" y="-102" width="46" height="54" rx="22" fill="#d49558" />
+        <!-- Short Curly Dark Hair -->
+        <path d="M-24 -82 C-26 -108, 26 -108, 24 -82 C20 -92, -20 -92, -24 -82 Z" fill="#1e1815" />
+        <!-- Full Beard -->
+        <path d="M-23 -74 C-23 -46, 23 -46, 23 -74 L17 -74 C16 -58, -16 -58, -17 -74 Z" fill="#1e1815" />
+        <!-- Mouth / Confident Grin -->
+        <path d="M-9 -62 Q0 -54 9 -62 Z" fill="#ffffff" />
+        <!-- Eyes & Eyebrows -->
+        <circle cx="-9" cy="-78" r="3" fill="#1e1815" />
+        <circle cx="9" cy="-78" r="3" fill="#1e1815" />
+        <path d="M-15 -84 Q-9 -87 -4 -84" stroke="#1e1815" stroke-width="2.5" fill="none" />
+        <path d="M4 -84 Q9 -87 15 -84" stroke="#1e1815" stroke-width="2.5" fill="none" />
+      </g>
+
+      <!-- Character B (Woman in a brown bikini, long dark wavy hair) -->
+      <g id="char-b">
+        <!-- Back Hair -->
+        <path d="M-26 -88 C-34 -45, -36 -5, -28 20 L28 20 C36 -5, 34 -45, 26 -88 Z" fill="#2b1912" />
+        <!-- Legs -->
+        <rect x="-18" y="68" width="14" height="78" rx="7" fill="#d89b66" />
+        <rect x="4" y="68" width="14" height="78" rx="7" fill="#d89b66" />
+        <!-- Brown Bikini Bottom -->
+        <path d="M-22 44 L22 44 L8 72 L-8 72 Z" fill="#6f3e24" />
+        <!-- Torso -->
+        <path d="M-20 -34 L20 -34 L22 44 L-22 44 Z" fill="#e2a772" />
+        <!-- Brown Bikini Top -->
+        <path d="M-20 -16 L-3 -4 L-20 4 Z" fill="#6f3e24" />
+        <path d="M20 -16 L3 -4 L20 4 Z" fill="#6f3e24" />
+        <line x1="-20" y1="-2" x2="20" y2="-2" stroke="#542d18" stroke-width="2" />
+        <!-- Arms -->
+        <rect x="-31" y="-32" width="11" height="62" rx="5.5" fill="#e2a772" />
+        <rect x="20" y="-32" width="11" height="62" rx="5.5" fill="#e2a772" />
+        <!-- Head -->
+        <rect x="-8" y="-50" width="16" height="16" rx="6" fill="#d89b66" />
+        <rect x="-19" y="-94" width="38" height="48" rx="19" fill="#e2a772" />
+        <!-- Front Hair Part -->
+        <path d="M-20 -76 C-20 -98, 20 -98, 20 -76 C12 -88, -12 -88, -20 -76 Z" fill="#2b1912" />
+        <!-- Neutral / Unimpressed Face -->
+        <circle cx="-7" cy="-72" r="2.5" fill="#1e1815" />
+        <circle cx="7" cy="-72" r="2.5" fill="#1e1815" />
+        <line x1="-5" y1="-58" x2="5" y2="-58" stroke="#9e5245" stroke-width="2.5" stroke-linecap="round" />
+      </g>
+
+      <!-- The Friend (Warm smile, light brown highlights, black/coral bikini) -->
+      <g id="char-friend">
+        <!-- Back Hair -->
+        <path d="M-25 -86 C-32 -45, -32 -10, -24 14 L24 14 C32 -10, 32 -45, 25 -86 Z" fill="#4a3222" />
+        <path d="M-20 -75 L-24 10 M20 -75 L24 10" stroke="#8c6849" stroke-width="3" opacity="0.6" />
+        <!-- Legs -->
+        <rect x="-18" y="68" width="14" height="78" rx="7" fill="#dfa26f" />
+        <rect x="4" y="68" width="14" height="78" rx="7" fill="#dfa26f" />
+        <!-- Black Bikini Bottom -->
+        <path d="M-22 44 L22 44 L7 72 L-7 72 Z" fill="#1d1e22" />
+        <!-- Torso -->
+        <path d="M-20 -34 L20 -34 L22 44 L-22 44 Z" fill="#e8ae7c" />
+        <!-- Black Bikini Top -->
+        <path d="M-20 -16 L-3 -4 L-20 4 Z" fill="#1d1e22" />
+        <path d="M20 -16 L3 -4 L20 4 Z" fill="#1d1e22" />
+        <line x1="-20" y1="-2" x2="20" y2="-2" stroke="#1d1e22" stroke-width="2" />
+        <!-- Arms -->
+        <rect x="-31" y="-32" width="11" height="62" rx="5.5" fill="#e8ae7c" />
+        <rect x="20" y="-32" width="11" height="62" rx="5.5" fill="#e8ae7c" />
+        <!-- Head -->
+        <rect x="-8" y="-50" width="16" height="16" rx="6" fill="#dfa26f" />
+        <rect x="-19" y="-94" width="38" height="48" rx="19" fill="#e8ae7c" />
+        <!-- Hair Front -->
+        <path d="M-20 -75 C-20 -98, 20 -98, 20 -75 C10 -86, -10 -86, -20 -75 Z" fill="#4a3222" />
+        <!-- Bright Smile -->
+        <circle cx="-7" cy="-72" r="2.5" fill="#1e1815" />
+        <circle cx="7" cy="-72" r="2.5" fill="#1e1815" />
+        <path d="M-7 -60 Q0 -52 7 -60 Z" fill="#ffffff" />
+      </g>
+
+      <!-- Friend R (Bearer of news: cap, sunglasses, black shorts) -->
+      <g id="char-r">
+        <rect x="-22" y="72" width="16" height="76" rx="8" fill="#b87842" />
+        <rect x="6" y="72" width="16" height="76" rx="8" fill="#b87842" />
+        <path d="M-28 42 L28 42 L30 86 L4 86 L0 74 L-4 86 L-30 86 Z" fill="#18181b" />
+        <rect x="-26" y="42" width="52" height="5" fill="#e63946" />
+        <path d="M-32 -34 C-32 -46, 32 -46, 32 -34 L28 44 L-28 44 Z" fill="#c7854c" />
+        <rect x="-44" y="-32" width="14" height="64" rx="7" fill="#c7854c" />
+        <rect x="30" y="-32" width="14" height="64" rx="7" fill="#c7854c" />
+        <rect x="-10" y="-54" width="20" height="16" rx="6" fill="#b87842" />
+        <rect x="-21" y="-98" width="42" height="50" rx="20" fill="#c7854c" />
+        <!-- Goatee -->
+        <path d="M-12 -64 C-12 -48, 12 -48, 12 -64 L8 -64 C8 -54, -8 -54, -8 -64 Z" fill="#1e1815" />
+        <!-- Sunglasses -->
+        <rect x="-17" y="-81" width="14" height="9" rx="2" fill="#111" />
+        <rect x="3" y="-81" width="14" height="9" rx="2" fill="#111" />
+        <line x1="-3" y1="-78" x2="3" y2="-78" stroke="#111" stroke-width="2" />
+        <!-- Baseball Cap -->
+        <path d="M-22 -84 C-22 -106, 22 -106, 22 -84 Z" fill="#1d1e22" />
+        <path d="M-22 -84 L28 -81 L24 -77 L-22 -81 Z" fill="#111" />
+        <!-- Huge Grin -->
+        <path d="M-9 -60 Q0 -50 9 -60 Z" fill="#ffffff" />
+      </g>
+
+      <!-- Props: American Football & JBL Speaker -->
+      <g id="prop-football">
+        <ellipse cx="0" cy="0" rx="22" ry="13" fill="#7f3b1e" stroke="#4a1f0d" stroke-width="2" />
+        <path d="M-12 -10 Q-7 0 -12 10 M12 -10 Q7 0 12 10" stroke="#ffffff" stroke-width="2" fill="none" />
+        <line x1="-7" y1="0" x2="7" y2="0" stroke="#ffffff" stroke-width="2" />
+        <line x1="-4" y1="-3" x2="-4" y2="3" stroke="#ffffff" stroke-width="1.8" />
+        <line x1="0" y1="-3" x2="0" y2="3" stroke="#ffffff" stroke-width="1.8" />
+        <line x1="4" y1="-3" x2="4" y2="3" stroke="#ffffff" stroke-width="1.8" />
+      </g>
+
+      <g id="prop-speaker" class="speaker-pulse">
+        <rect x="-24" y="-12" width="48" height="24" rx="12" fill="#22252a" stroke="#111" stroke-width="2" />
+        <circle cx="-16" cy="0" r="8" fill="#e63946" />
+        <circle cx="16" cy="0" r="8" fill="#e63946" />
+        <rect x="-6" y="-4" width="12" height="8" rx="2" fill="#e63946" />
+      </g>
+    </defs>
+
+    <!-- Dynamic Sky Background -->
+    <rect id="bg-sky" x="0" y="0" width="540" height="960" fill="url(#sky-afternoon)" />
+
+    <!-- Sun / Moon -->
+    <circle id="celestial-sun" cx="430" cy="180" r="54" fill="#fff3b0" opacity="0.9" />
+
+    <!-- Rio Backdrop: Dois Irmãos Mountain Silhouette & Beachfront Buildings -->
+    <g id="rio-backdrop">
+      <!-- Dois Irmãos Peaks -->
+      <path d="M-20 470 L95 270 L145 365 L195 240 L290 470 Z" fill="#4a6fa5" opacity="0.55" />
+      <!-- Ipanema / Leblon High-Rises -->
+      <rect x="280" y="370" width="42" height="100" fill="#d8e2dc" opacity="0.75" />
+      <rect x="330" y="345" width="50" height="125" fill="#ece4db" opacity="0.8" />
+      <rect x="388" y="385" width="45" height="85" fill="#d8e2dc" opacity="0.7" />
+      <rect x="440" y="360" width="58" height="110" fill="#ffe5d9" opacity="0.75" />
+
+      <!-- Ocean -->
+      <rect x="0" y="460" width="540" height="75" fill="url(#sea-grad)" />
+      <path class="ocean-wave" d="M-20 485 Q60 478 140 485 T300 485 T460 485 T600 485" stroke="#caf0f8" stroke-width="3" fill="none" opacity="0.7" />
+
+      <!-- Warm Sand -->
+      <rect x="0" y="520" width="540" height="440" fill="url(#sand-grad)" />
+
+      <!-- Barraca Tents -->
+      <g transform="translate(95, 515)">
+        <line x1="0" y1="0" x2="0" y2="75" stroke="#5c4033" stroke-width="4" />
+        <path d="M-65 0 Q0 -42 65 0 Z" fill="#2a9d8f" />
+        <path d="M-22 0 Q0 -42 22 0 Z" fill="#ffffff" />
+      </g>
+
+      <g transform="translate(445, 510)">
+        <line x1="0" y1="0" x2="0" y2="75" stroke="#5c4033" stroke-width="4" />
+        <path d="M-60 0 Q0 -38 60 0 Z" fill="#e76f51" />
+        <path d="M-20 0 Q0 -38 20 0 Z" fill="#f4a261" />
+      </g>
+    </g>
+
+    <!-- ========================================================= -->
+    <!-- SCENE 1 (0-8s): Meetup Setup & Title Card                 -->
+    <!-- ========================================================= -->
+    <g id="scene-1">
+      <!-- Cooler Bucket & Pink Beach Chair -->
+      <rect x="135" y="665" width="38" height="42" rx="4" fill="#0096c7" />
+      <rect x="132" y="660" width="44" height="7" rx="3" fill="#48cae4" />
+
+      <!-- Speaker on Sand -->
+      <g transform="translate(195, 705)">
+        <use href="#prop-speaker" />
+        <!-- Musical Notes -->
+        <text x="-12" y="-22" fill="#e63946" font-size="22" font-weight="bold" class="bobbing">♪</text>
+        <text x="12" y="-30" fill="#fb8500" font-size="20" font-weight="bold" class="bobbing">♫</text>
+      </g>
+
+      <!-- The Gringo proudly holding football -->
+      <g transform="translate(275, 610)">
+        <use href="#char-gringo" />
+        <g transform="translate(48, -10) rotate(-25)">
+          <use href="#prop-football" />
+        </g>
+      </g>
+
+      <!-- Title Card Overlay -->
+      <g id="title-card" transform="translate(270, 235)">
+        <rect x="-215" y="-95" width="430" height="190" rx="22" fill="rgba(20, 16, 24, 0.85)" stroke="#ffb703" stroke-width="3" />
+        <text x="0" y="-42" text-anchor="middle" fill="#ffb703" font-size="15" font-weight="800" letter-spacing="2">CHAPTER 4 • RIO DE JANEIRO</text>
+        <text x="0" y="14" text-anchor="middle" fill="#ffffff" font-size="44" font-weight="900">Are You Toxic?</text>
+        <text x="0" y="54" text-anchor="middle" fill="#e0fbfc" font-size="16" font-weight="500">Misadventures of a Gringo Dating Abroad</text>
+      </g>
+    </g>
+
+    <!-- ========================================================= -->
+    <!-- SCENE 2 (8-18s): Showing Off for B (She Barely Notices)   -->
+    <!-- ========================================================= -->
+    <g id="scene-2" display="none">
+      <!-- Gringo throwing dramatic Patrick Mahomes pass -->
+      <g id="s2-gringo" transform="translate(150, 625)">
+        <use href="#char-gringo" />
+      </g>
+
+      <!-- Flying Football -->
+      <g id="s2-ball" transform="translate(220, 560)">
+        <use href="#prop-football" />
+      </g>
+
+      <!-- B (Brown Bikini) lukewarm reaction -->
+      <g id="s2-b" transform="translate(360, 620)">
+        <use href="#char-b" />
+        <!-- Meh bubble -->
+        <g transform="translate(0, -125)">
+          <rect x="-34" y="-18" width="68" height="32" rx="16" fill="#ffffff" />
+          <text x="0" y="4" text-anchor="middle" fill="#333" font-size="15" font-weight="800">meh.</text>
+        </g>
+      </g>
+
+      <!-- Friend watching nearby -->
+      <g transform="translate(445, 625)">
+        <use href="#char-friend" />
+      </g>
+    </g>
+
+    <!-- ========================================================= -->
+    <!-- SCENE 3 (18-28s): The Friend Is Interested Instead        -->
+    <!-- ========================================================= -->
+    <g id="scene-3" display="none">
+      <!-- B hangs back near tent -->
+      <g transform="translate(455, 595) scale(0.88)">
+        <use href="#char-b" />
+      </g>
+
+      <!-- Gringo coaching Friend up close -->
+      <g transform="translate(210, 625)">
+        <use href="#char-gringo" />
+      </g>
+
+      <g id="s3-friend" transform="translate(315, 625)">
+        <use href="#char-friend" />
+        <!-- Heart / Sparkle -->
+        <text x="0" y="-118" text-anchor="middle" fill="#ff4d6d" font-size="28" class="bobbing">♥</text>
+      </g>
+
+      <!-- Football being taught -->
+      <g id="s3-ball" transform="translate(265, 585) rotate(-18)">
+        <use href="#prop-football" />
+      </g>
+    </g>
+
+    <!-- ========================================================= -->
+    <!-- SCENE 4 (28-40s): Teasing Text, Confrontation & Kiss      -->
+    <!-- ========================================================= -->
+    <g id="scene-4" display="none">
+      <!-- Gringo sitting in beach chair facing slightly away -->
+      <g transform="translate(185, 635)">
+        <rect x="-35" y="15" width="70" height="85" rx="10" fill="#ff5d8f" />
+        <use href="#char-gringo" />
+      </g>
+
+      <!-- Friend walking over with phone, then kissing -->
+      <g id="s4-friend" transform="translate(365, 625)">
+        <use href="#char-friend" />
+        <!-- Smartphone in hand -->
+        <rect x="-38" y="-18" width="14" height="24" rx="3" fill="#111" stroke="#fff" stroke-width="1.5" />
+      </g>
+
+      <!-- Floating Text Message Bubble (28s - 33s) -->
+      <g id="s4-text-bubble" transform="translate(270, 250)">
+        <rect x="-210" y="-70" width="420" height="140" rx="20" fill="#1f2c34" stroke="#25d366" stroke-width="3" />
+        <text x="-185" y="-36" fill="#25d366" font-size="13" font-weight="800" letter-spacing="1">SENT TO HER • WHATSAPP</text>
+        <text x="-185" y="0" fill="#ffffff" font-size="19" font-weight="600">"Nice to meet you. Make sure</text>
+        <text x="-185" y="28" fill="#ffffff" font-size="19" font-weight="600">you choose the right one."</text>
+      </g>
+
+      <!-- Confrontation & Kiss Pop-up (33s - 40s) -->
+      <g id="s4-kiss-pop" transform="translate(255, 445)" opacity="0">
+        <circle cx="0" cy="0" r="46" fill="#ff4d6d" />
+        <text x="0" y="14" text-anchor="middle" fill="#ffffff" font-size="42">💋</text>
+      </g>
+    </g>
+
+    <!-- ========================================================= -->
+    <!-- SCENE 5 (40-48s): R Reveals He Kissed B That Same Day     -->
+    <!-- ========================================================= -->
+    <g id="scene-5" display="none">
+      <!-- Friend R rushing in with giant grin -->
+      <g id="s5-r" transform="translate(175, 625)">
+        <use href="#char-r" />
+      </g>
+
+      <!-- The Gringo frozen in disbelief -->
+      <g id="s5-gringo" transform="translate(355, 625)">
+        <use href="#char-gringo" />
+        <!-- Frozen sweat drop & blink -->
+        <text x="36" y="-85" fill="#90e0ef" font-size="28" font-weight="bold">💧</text>
+        <rect x="-32" y="-135" width="64" height="30" rx="12" fill="#ffffff" />
+        <text x="0" y="-115" text-anchor="middle" fill="#111" font-size="16" font-weight="900">...</text>
+      </g>
+    </g>
+
+    <!-- ========================================================= -->
+    <!-- SCENE 6 (48-60s): Night Group Chat & Book End Card        -->
+    <!-- ========================================================= -->
+    <g id="scene-6" display="none">
+      <!-- Stars in Night Sky -->
+      <circle cx="80" cy="110" r="2.5" fill="#fff" opacity="0.8" />
+      <circle cx="190" cy="85" r="2" fill="#fff" opacity="0.7" />
+      <circle cx="310" cy="130" r="3" fill="#fff" opacity="0.9" />
+      <circle cx="460" cy="95" r="2.5" fill="#fff" opacity="0.8" />
+
+      <!-- Phone UI Container -->
+      <g id="s6-phone" transform="translate(270, 445)">
+        <!-- Phone Bezel -->
+        <rect x="-220" y="-315" width="440" height="630" rx="36" fill="#0b141a" stroke="#3b4a54" stroke-width="6" />
+        <!-- Chat Header -->
+        <path d="M-217 -279 C-217 -298, -200 -312, -184 -312 L184 -312 C200 -312, 217 -298, 217 -279 L217 -238 L-217 -238 Z" fill="#1f2c34" />
+        <circle cx="-175" cy="-274" r="20" fill="#ffb703" />
+        <text x="-175" y="-268" text-anchor="middle" fill="#121016" font-size="16" font-weight="900">CCC</text>
+        <text x="-142" y="-278" fill="#ffffff" font-size="18" font-weight="800">Carioca Coastal Club</text>
+        <text x="-142" y="-257" fill="#8696a0" font-size="13">214 participants</text>
+
+        <!-- Message 1: The Gringo (Outgoing Green Bubble) -->
+        <g id="chat-msg-1" transform="translate(0, -175)">
+          <rect x="-150" y="-35" width="345" height="122" rx="16" fill="#005c4b" />
+          <text x="-132" y="-10" fill="#7ee8c9" font-size="13" font-weight="800">You (The Gringo)</text>
+          <text x="-132" y="16" fill="#ffffff" font-size="16.5">Thanks everyone for the nice time!</text>
+          <text x="-132" y="40" fill="#ffffff" font-size="16.5">I was so drunk I didn't even</text>
+          <text x="-132" y="64" fill="#ffffff" font-size="16.5">remember getting home. 😅🍺</text>
+        </g>
+
+        <!-- Message 2: Best Friend C (Incoming Dark Bubble) -->
+        <g id="chat-msg-2" transform="translate(0, -10)" opacity="0">
+          <rect x="-195" y="-35" width="355" height="105" rx="16" fill="#1f2c34" stroke="#ffb703" stroke-width="2" />
+          <text x="-175" y="-10" fill="#ffb703" font-size="13" font-weight="800">Best Friend C</text>
+          <text x="-175" y="18" fill="#ffffff" font-size="17" font-weight="600">"All I remember is you making out</text>
+          <text x="-175" y="44" fill="#ffffff" font-size="17" font-weight="600">with the hottest Argentine girl."</text>
+        </g>
+
+        <!-- Group Reaction Badge -->
+        <g id="chat-reactions" transform="translate(0, 95)" opacity="0">
+          <rect x="-135" y="-18" width="270" height="36" rx="18" fill="#2a3942" />
+          <text x="0" y="6" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="700">😂 47   💀 32   👀 64</text>
+        </g>
+      </g>
+
+      <!-- Final End Card (55s - 60s) -->
+      <g id="end-card" transform="translate(270, 445)" opacity="0">
+        <rect x="-225" y="-220" width="450" height="440" rx="28" fill="#141018" stroke="#ffb703" stroke-width="4" />
+        <text x="0" y="-120" text-anchor="middle" fill="#ffb703" font-size="16" font-weight="800" letter-spacing="2">MISADVENTURES OF A GRINGO DATING ABROAD</text>
+        <text x="0" y="-55" text-anchor="middle" fill="#ffffff" font-size="38" font-weight="900">"Are You Toxic?"</text>
+        <line x1="-80" y1="-20" x2="80" y2="-20" stroke="#ffb703" stroke-width="3" />
+        <text x="0" y="35" text-anchor="middle" fill="#e0fbfc" font-size="22" font-weight="600">Read Chapter 4 at</text>
+        <rect x="-175" y="62" width="350" height="58" rx="14" fill="#ffb703" />
+        <text x="0" y="99" text-anchor="middle" fill="#121016" font-size="24" font-weight="900">cariocagringo.com</text>
+      </g>
+    </g>
+  </svg>
+</div>
+
+<script>
+  const TOTAL_DURATION = 60.0; // 60 seconds exact
+  let elapsed = 0;
+  let isPlaying = true;
+  let lastTimestamp = null;
+  let currentSceneIdx = -1;
+
+  // DOM References
+  const progressBar = document.getElementById("progress-bar");
+  const progressContainer = document.getElementById("progress-container");
+  const timerBadge = document.getElementById("timer-badge");
+  const playPauseBtn = document.getElementById("play-pause-btn");
+  const replayBtn = document.getElementById("replay-btn");
+  const captionBox = document.getElementById("caption-box");
+  const captionSpeaker = document.getElementById("caption-speaker");
+  const captionText = document.getElementById("caption-text");
+  const fadeCurtain = document.getElementById("fade-curtain");
+
+  const bgSky = document.getElementById("bg-sky");
+  const celestialSun = document.getElementById("celestial-sun");
+  const rioBackdrop = document.getElementById("rio-backdrop");
+
+  const scenes = [
+    document.getElementById("scene-1"),
+    document.getElementById("scene-2"),
+    document.getElementById("scene-3"),
+    document.getElementById("scene-4"),
+    document.getElementById("scene-5"),
+    document.getElementById("scene-6")
+  ];
+
+  // Storyboard Timeline Data (Verbatim lines from Chapter 4)
+  const timeline = [
+    {
+      start: 0,
+      end: 8,
+      sky: "url(#sky-afternoon)",
+      sunY: 170,
+      sunColor: "#fff3b0",
+      showRio: true,
+      speaker: "The Gringo",
+      caption: "I 'formed' a community of gringos called Carioca Coastal Club... just an American football and my speaker."
+    },
+    {
+      start: 8,
+      end: 18,
+      sky: "url(#sky-afternoon)",
+      sunY: 210,
+      sunColor: "#ffe169",
+      showRio: true,
+      speaker: "The Gringo",
+      caption: "B was pretty lukewarm. I tried to give my Patrick Mahomes impression."
+    },
+    {
+      start: 18,
+      end: 28,
+      sky: "url(#sky-golden)",
+      sunY: 270,
+      sunColor: "#ffb703",
+      showRio: true,
+      speaker: "The Gringo",
+      caption: "Then I realized the friend was giving me vibes... She came up and asked to learn to throw the ball."
+    },
+    {
+      start: 28,
+      end: 40,
+      sky: "url(#sky-golden)",
+      sunY: 330,
+      sunColor: "#fb8500",
+      showRio: true,
+      speaker: "The Gringo",
+      caption: "She was standing over me and said, 'Are you toxic?' I said, 'Yeah, a little bit.' She smirked and started to kiss me."
+    },
+    {
+      start: 40,
+      end: 48,
+      sky: "url(#sky-dusk)",
+      sunY: 410,
+      sunColor: "#ff5400",
+      showRio: true,
+      speaker: "The Gringo",
+      caption: "My friend R rushed over: 'Dudeeee, right after she kissed you, I started kissing the girl in the brown.'"
+    },
+    {
+      start: 48,
+      end: 60,
+      sky: "url(#sky-night)",
+      sunY: 130,
+      sunColor: "#f8f9fa",
+      showRio: false,
+      speaker: "Next Morning • Group Chat (200+ People)",
+      caption: "My best friend C responded: 'All I remember is you making out with the hottest Argentine girl.'"
+    }
+  ];
+
+  function formatTime(sec) {
+    const s = Math.min(60, Math.floor(sec));
+    const mins = String(Math.floor(s / 60)).padStart(2, "0");
+    const secs = String(s % 60).padStart(2, "0");
+    return `${mins}:${secs}`;
+  }
+
+  function triggerTransition() {
+    fadeCurtain.style.opacity = "0.65";
+    setTimeout(() => {
+      fadeCurtain.style.opacity = "0";
+    }, 180);
+  }
+
+  function updateFrame(t) {
+    // Update Progress Bar & Timer
+    const pct = Math.min(100, (t / TOTAL_DURATION) * 100);
+    progressBar.style.width = `${pct}%`;
+    timerBadge.textContent = `${formatTime(t)} / 01:00`;
+
+    // Determine Active Scene
+    let idx = timeline.findIndex(s => t >= s.start && t < s.end);
+    if (idx === -1) idx = timeline.length - 1;
+    const sc = timeline[idx];
+
+    if (idx !== currentSceneIdx) {
+      if (currentSceneIdx !== -1) triggerTransition();
+      currentSceneIdx = idx;
+
+      scenes.forEach((el, i) => {
+        el.setAttribute("display", i === idx ? "inline" : "none");
+      });
+
+      bgSky.setAttribute("fill", sc.sky);
+      celestialSun.setAttribute("cy", sc.sunY);
+      celestialSun.setAttribute("fill", sc.sunColor);
+      rioBackdrop.setAttribute("display", sc.showRio ? "inline" : "none");
+
+      captionBox.classList.remove("visible");
+      setTimeout(() => {
+        captionSpeaker.textContent = sc.speaker;
+        captionText.textContent = sc.caption;
+        captionBox.classList.add("visible");
+      }, 120);
+    }
+
+    // Scene-specific micro-animations
+    const localT = t - sc.start;
+    const duration = sc.end - sc.start;
+    const p = Math.min(1, Math.max(0, localT / duration));
+
+    if (idx === 0) {
+      // Scene 1: Title card gentle scale-in
+      const titleCard = document.getElementById("title-card");
+      const scale = p < 0.15 ? 0.85 + (p / 0.15) * 0.15 : 1;
+      titleCard.setAttribute("transform", `translate(270, 235) scale(${scale})`);
+    } else if (idx === 1) {
+      // Scene 2: Football arcs toward B, B turns slightly away
+      const ballX = 210 + Math.sin(p * Math.PI) * 120;
+      const ballY = 560 - Math.sin(p * Math.PI) * 90;
+      const rot = p * 720;
+      document.getElementById("s2-ball").setAttribute("transform", `translate(${ballX}, ${ballY}) rotate(${rot})`);
+      const bShift = p > 0.5 ? 375 : 360;
+      document.getElementById("s2-b").setAttribute("transform", `translate(${bShift}, 620)`);
+    } else if (idx === 2) {
+      // Scene 3: Friend steps closer to learn throw
+      const friendX = 335 - Math.min(1, p * 2) * 35;
+      document.getElementById("s3-friend").setAttribute("transform", `translate(${friendX}, 625)`);
+      const ballLift = Math.sin(p * Math.PI * 2) * 18;
+      document.getElementById("s3-ball").setAttribute("transform", `translate(260, ${585 - ballLift}) rotate(${-18 + ballLift})`);
+    } else if (idx === 3) {
+      // Scene 4: Text bubble first 4.5s, then Friend walks over to kiss and walks back
+      const textBubble = document.getElementById("s4-text-bubble");
+      const kissPop = document.getElementById("s4-kiss-pop");
+      const friendEl = document.getElementById("s4-friend");
+
+      if (localT < 4.5) {
+        textBubble.setAttribute("opacity", "1");
+        kissPop.setAttribute("opacity", "0");
+        friendEl.setAttribute("transform", "translate(375, 625)");
+      } else if (localT < 9.0) {
+        textBubble.setAttribute("opacity", "0.2");
+        friendEl.setAttribute("transform", "translate(245, 625)");
+        kissPop.setAttribute("opacity", "1");
+      } else {
+        // Walks straight back to her group
+        const walkBack = (localT - 9.0) / 3.0;
+        friendEl.setAttribute("transform", `translate(${245 + walkBack * 150}, 625)`);
+        kissPop.setAttribute("opacity", "0");
+      }
+    } else if (idx === 4) {
+      // Scene 5: R rushes in enthusiastically; Gringo freezes
+      const rX = 110 + Math.min(1, localT / 1.5) * 85;
+      document.getElementById("s5-r").setAttribute("transform", `translate(${rX}, 625)`);
+    } else if (idx === 5) {
+      // Scene 6: Group chat messages appear, then End Card at 54.5s
+      const msg2 = document.getElementById("chat-msg-2");
+      const reactions = document.getElementById("chat-reactions");
+      const endCard = document.getElementById("end-card");
+
+      msg2.setAttribute("opacity", localT > 2.2 ? "1" : "0");
+      reactions.setAttribute("opacity", localT > 4.0 ? "1" : "0");
+
+      if (localT > 6.5) {
+        endCard.setAttribute("opacity", Math.min(1, (localT - 6.5) / 0.8));
+        captionBox.classList.remove("visible");
+      } else {
+        endCard.setAttribute("opacity", "0");
+      }
+    }
+  }
+
+  function loop(timestamp) {
+    if (!lastTimestamp) lastTimestamp = timestamp;
+    const dt = (timestamp - lastTimestamp) / 1000;
+    lastTimestamp = timestamp;
+
+    if (isPlaying) {
+      elapsed += dt;
+      if (elapsed >= TOTAL_DURATION) {
+        elapsed = TOTAL_DURATION;
+        isPlaying = false;
+        playPauseBtn.textContent = "Play";
+      }
+      updateFrame(elapsed);
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  // Controls
+  playPauseBtn.addEventListener("click", () => {
+    if (elapsed >= TOTAL_DURATION) {
+      elapsed = 0;
+      currentSceneIdx = -1;
+    }
+    isPlaying = !isPlaying;
+    playPauseBtn.textContent = isPlaying ? "Pause" : "Play";
+    lastTimestamp = null;
+  });
+
+  replayBtn.addEventListener("click", () => {
+    elapsed = 0;
+    currentSceneIdx = -1;
+    isPlaying = true;
+    playPauseBtn.textContent = "Pause";
+    lastTimestamp = null;
+    updateFrame(0);
+  });
+
+  progressContainer.addEventListener("click", (e) => {
+    const rect = progressContainer.getBoundingClientRect();
+    const clickRatio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    elapsed = clickRatio * TOTAL_DURATION;
+    currentSceneIdx = -1;
+    updateFrame(elapsed);
+  });
+
+  // Start Autoplay
+  updateFrame(0);
+  requestAnimationFrame(loop);
+</script>
+
+</body>
+</html>

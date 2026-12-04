@@ -232,6 +232,7 @@ export const ui = {
     sharePost: 'Share this',
     readPost: 'Read →',
     watchPost: 'Watch →',
+    openFullScreen: 'Open full screen',
 
     previewTag: 'Draft',
     previewTitle: 'Rough draft, just for you',
@@ -479,6 +480,7 @@ export const ui = {
     sharePost: 'Compartilhar',
     readPost: 'Ler →',
     watchPost: 'Assistir →',
+    openFullScreen: 'Abrir em tela cheia',
 
     previewTag: 'Rascunho',
     previewTitle: 'Rascunho, só para você',
@@ -720,6 +722,7 @@ export const ui = {
     sharePost: 'Compartir',
     readPost: 'Leer →',
     watchPost: 'Ver →',
+    openFullScreen: 'Abrir en pantalla completa',
 
     previewTag: 'Borrador',
     previewTitle: 'Borrador, solo para ti',

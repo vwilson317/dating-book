@@ -289,6 +289,23 @@ Anything written here appears under the video (or is the whole post, for a writt
 
 - The Journal tab appears in the menu once a language has at least one post.
 
+### Animated shorts (HTML pages)
+
+An animation made as a single HTML page (like Chapter 4's "Are You Toxic?" short) can be a Journal post too:
+
+1. Put the page in `public/animations/`, e.g. `public/animations/are-you-toxic.html`. It also works on its own at that address, which is handy for sharing. Search engines are pointed to the Journal post instead.
+2. Add a post with an `embed` block in place of `video`:
+   ```md
+   cover: /animations/are-you-toxic.jpg   # card and link-preview image (a 1280x720 frame works well)
+   chapters: [4]
+   embed:
+     src: /animations/are-you-toxic.html
+     orientation: portrait                # portrait (9:16, default) | landscape
+     duration: 60
+   ```
+
+The post shows the animation in a frame with an "Open full screen" link. Like any post, it appears on its chapter's page (Extras button, the "Watch the extra" link, and the extras section).
+
 ### The Reel → website flow
 
 1. Post a clip as a Reel. In the caption or a story link sticker, link to the post: `https://YOURSITE/journal/<slug>/?utm_source=instagram&utm_medium=reel&utm_campaign=<slug>`
