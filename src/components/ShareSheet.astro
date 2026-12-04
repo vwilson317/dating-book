@@ -19,7 +19,7 @@ const channels = [
 ];
 ---
 
-<dialog id="share-sheet" class="share-sheet" aria-labelledby="share-sheet-title" data-copied={s.shareCopied} data-copy={s.shareCopy} data-copy-failed={s.shareCopyFailed}>
+<dialog id="share-sheet" class="share-sheet" aria-labelledby="share-sheet-title" data-copied={s.shareCopied} data-copy={s.shareCopy} data-copy-failed={s.shareCopyFailed} data-copy-text={s.shareCopyText} data-text-copied={s.shareTextCopied} data-book={s.bookTitle}>
   <div class="share-sheet-head">
     <h2 id="share-sheet-title">{s.shareTitle}</h2>
     <button type="button" class="share-sheet-close" data-share-close aria-label={s.shareClose}>✕</button>
@@ -27,8 +27,12 @@ const channels = [
   <p class="share-sheet-what" data-share-what></p>
   <input class="share-sheet-url" type="text" readonly data-share-url aria-label={s.shareCopy} />
 
-  <button type="button" class="share-sheet-copy" data-share-channel="copy">
+  <button type="button" class="share-sheet-copy" data-share-channel="copy_text" hidden>
     <Icon name="content_copy" class="text-[22px]" />
+    <span data-share-copy-text-label>{s.shareCopyText}</span>
+  </button>
+  <button type="button" class="share-sheet-copy share-sheet-copy--link" data-share-channel="copy">
+    <Icon name="link" class="text-[22px]" />
     <span data-share-copy-label>{s.shareCopy}</span>
   </button>
 
@@ -84,7 +88,12 @@ const channels = [
     width: 100%; height: 52px; display: flex; align-items: center; justify-content: center; gap: 10px;
     border: 0; border-radius: 12px; background: #1c5e47; color: #fff; font: 600 16px/1 inherit; cursor: pointer;
   }
-  .share-sheet-copy.is-done { background: #2e7d5b; }
+  .share-sheet-copy[hidden] { display: none; }
+  .share-sheet-copy + .share-sheet-copy { margin-top: 8px; }
+  .share-sheet-copy.is-done { background: #2e7d5b; color: #fff; }
+  /* With "Copy full text" first, the link button steps back to a secondary style */
+  .share-sheet-copy:not([hidden]) + .share-sheet-copy--link { background: #fff; color: #1c5e47; border: 1.5px solid #1c5e47; }
+  .share-sheet-copy.share-sheet-copy--link.is-done { background: #2e7d5b; color: #fff; border-color: #2e7d5b; }
   .share-sheet-grid { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 6px; }
   .share-sheet-grid a, .share-sheet-grid button {
     display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%;

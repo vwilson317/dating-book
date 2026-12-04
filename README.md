@@ -379,8 +379,8 @@ If a reader switches away and comes back to the same tab, `chapter_read` is sent
 | `contribution_recorded` | **sent by the Stripe webhook**, once per paid contribution, even if the buyer closes the tab. Use this for revenue, not `purchase_completed`, which only fires on the thank-you page. Props: `tier`, `lang`, `value`, `currency`, `session_id`, `ref`, `linked_to_visitor`. No names or emails |
 | `audio_seeked`, `audio_skipped`, `audio_autonext_toggled` | audio controls; props: `from`, `to`, `seconds`, `enabled` |
 | `instagram_clicked` | Instagram links; props: `location` |
-| `share_menu_opened` | a share button opened the share menu; props: `url`, `location` (reader_bar/chapter_end/journal_post/home/…) |
-| `shared` | something was shared from the menu; props: `url`, `location`, `method` (copy/whatsapp/sms/telegram/facebook/x/email/native). Links sent through an app carry `?utm_source=<app>&utm_medium=share`, so visits from shares show up as their own source; a copied link stays clean |
+| `share_menu_opened` | a share button opened the share menu; props: `url`, `location` (reader_bar/chapter_end/journal_post/home/…), `has_text` (true on chapters and written posts, where "Copy full text" is offered) |
+| `shared` | something was shared from the menu; props: `url`, `location`, `method` (copy_text/copy/whatsapp/sms/telegram/facebook/x/email/native), and `words` for copy_text. "Copy full text" copies the title, the whole text and a link back, both formatted (for Docs, Substack, Notion, email) and plain (for WhatsApp, Notes, captions). Links sent through an app carry `?utm_source=<app>&utm_medium=share`, so visits from shares show up as their own source; a copied link stays clean |
 | `landing_chapter_opened` | reader taps a chapter open on the home page; props: `chapter`, `lang`, `title`, `words_total`, `source` |
 | `landing_next_auto_opened` | reader reaches the end of a chapter and the next one opens; same props (`chapter` is the one just finished) |
 | `landing_chapter_page_clicked` | "better reading experience and audio" button; props: `chapter`, `audio` |

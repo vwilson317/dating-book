@@ -66,7 +66,7 @@ const wrap = 'w-full max-w-[1280px] mx-auto px-margin-mobile md:px-margin lg:px-
       <div class="flex items-center gap-space-xs sm:gap-space-sm shrink-0">
         {
           !preview && (
-            <button type="button" class="p-1.5 rounded-lg bg-surface hover:bg-surface-container text-on-surface-variant hover:text-primary shadow-sm transition-colors flex items-center justify-center" data-share={shareUrl} data-share-title={`${title} · ${s.bookTitle}`} data-share-location="reader_bar" aria-label={s.share} title={s.share}>
+            <button type="button" class="p-1.5 rounded-lg bg-surface hover:bg-surface-container text-on-surface-variant hover:text-primary shadow-sm transition-colors flex items-center justify-center" data-share={shareUrl} data-share-title={`${title} · ${s.bookTitle}`} data-share-content=".chapter .prose" data-share-name={title} data-share-heading={label} data-share-location="reader_bar" aria-label={s.share} title={s.share}>
               <Icon name="share" class="text-[19px]" />
             </button>
           )
@@ -189,7 +189,7 @@ const wrap = 'w-full max-w-[1280px] mx-auto px-margin-mobile md:px-margin lg:px-
           <p class="font-label-sm text-label-sm uppercase tracking-wider text-secondary">{s.endOf(label)}</p>
           <h2 class="font-headline-md text-headline-md text-primary">{s.takeWithYou}</h2>
           <PdfVersions chapter={chapter} />
-          <button type="button" class="px-space-md py-2.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md transition-colors" data-share={shareUrl} data-share-title={`${title} · ${s.bookTitle}`} data-copied={s.linkCopied} data-share-location="chapter_end">{s.share}</button>
+          <button type="button" class="px-space-md py-2.5 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface font-label-md text-label-md transition-colors" data-share={shareUrl} data-share-title={`${title} · ${s.bookTitle}`} data-share-content=".chapter .prose" data-share-name={title} data-share-heading={label} data-copied={s.linkCopied} data-share-location="chapter_end">{s.share}</button>
         </section>
         )}
 
