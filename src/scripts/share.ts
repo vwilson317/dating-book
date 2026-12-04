@@ -1,9 +1,14 @@
 // Share menu (src/components/ShareSheet.astro). Every element with data-share="<url>" opens it.
 // Optional: data-share-title (what's being shared), data-share-location (for analytics).
+// With data-share-content="<selector>" the first option is "Copy full text": that element's text, with
+// data-share-name (and data-share-heading, e.g. "Chapter 4") on top and a link back at the end. It's
+// copied both formatted (paragraphs, italics: for Docs, Substack, Notion, email) and as plain text
+// (for WhatsApp, Notes, captions); wherever it's pasted picks the one it understands.
 //
 // Events:
-//   share_menu_opened – `url`, `location`
-//   shared            – `url`, `location`, `method`: copy, whatsapp, sms, telegram, facebook, x, email, native
+//   share_menu_opened – `url`, `location`, `has_text`
+//   shared            – `url`, `location`, `method`: copy_text, copy, whatsapp, sms, telegram, facebook, x,
+//                       email, native; `words` for copy_text
 // Links sent through an app carry ?utm_source=<app>&utm_medium=share, so visits from shares show up in
 // PostHog. A copied link stays clean.
 import { track, inAppBrowser } from './analytics';
@@ -25,6 +30,67 @@ async function copyText(text: string, near: Element): Promise<boolean> {
     field.remove();
     return ok;
   }
+}
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** The full text, formatted and plain, ready to paste anywhere */
+function fullText(trigger: HTMLElement, source: HTMLElement, url: string, book: string) {
+  const name = trigger.dataset.shareName || trigger.dataset.shareTitle || document.title;
+  const heading = trigger.dataset.shareHeading;
+  // Formatted: the text's own HTML, minus the site's classes, tracking attributes and controls
+  const clone = source.cloneNode(true) as HTMLElement;
+  clone.querySelectorAll('button, script, style, svg, [hidden], [aria-hidden="true"]').forEach((n) => n.remove());
+  clone.querySelectorAll('*').forEach((n) => {
+    const href = n.getAttribute('href');
+    for (const attr of Array.from(n.attributes)) n.removeAttribute(attr.name);
+    if (href) n.setAttribute('href', new URL(href, location.href).toString());
+  });
+  const html =
+    `<h1>${esc(name)}</h1>` +
+    (heading ? `<p><em>${esc(heading)}</em></p>` : '') +
+    clone.innerHTML +
+    `<p>— ${esc(book)}: <a href="${esc(url)}">${esc(url)}</a></p>`;
+  // Plain: what's on screen, one blank line between paragraphs
+  const body = source.innerText.replace(/\n{3,}/g, '\n\n').trim();
+  const plain = [name, ...(heading ? [heading] : []), '', body, '', `— ${book}: ${url}`].join('\n');
+  return { html, plain, words: body.split(/\s+/).filter(Boolean).length };
+}
+
+async function copyRich(html: string, plain: string, near: Element): Promise<boolean> {
+  try {
+    if ('ClipboardItem' in window && navigator.clipboard?.write) {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'text/html': new Blob([html], { type: 'text/html' }),
+          'text/plain': new Blob([plain], { type: 'text/plain' }),
+        }),
+      ]);
+      return true;
+    }
+  } catch {
+    /* refused: try the older way */
+  }
+  // Older browsers and in-app browsers: select a hidden formatted copy and use the copy command
+  try {
+    const box = document.createElement('div');
+    box.contentEditable = 'true';
+    box.innerHTML = html;
+    Object.assign(box.style, { position: 'fixed', left: '-9999px', top: '0', opacity: '0' });
+    near.after(box); // inside the dialog, because the page behind an open dialog can't be selected
+    const range = document.createRange();
+    range.selectNodeContents(box);
+    const sel = getSelection()!;
+    sel.removeAllRanges();
+    sel.addRange(range);
+    const ok = document.execCommand('copy');
+    sel.removeAllRanges();
+    box.remove();
+    if (ok) return true;
+  } catch {
+    /* fall through to plain text */
+  }
+  return copyText(plain, near);
 }
 
 const tagged = (url: string, app: string) => {
@@ -63,27 +129,37 @@ export function initShare() {
   const what = sheet.querySelector<HTMLElement>('[data-share-what]')!;
   const copyBtn = sheet.querySelector<HTMLButtonElement>('[data-share-channel="copy"]')!;
   const copyLabel = sheet.querySelector<HTMLElement>('[data-share-copy-label]')!;
+  const textBtn = sheet.querySelector<HTMLButtonElement>('[data-share-channel="copy_text"]')!;
+  const textLabel = sheet.querySelector<HTMLElement>('[data-share-copy-text-label]')!;
   const nativeItem = sheet.querySelector<HTMLElement>('[data-native-only]')!;
   // Instagram's browser has no working share sheet
   nativeItem.hidden = !navigator.share || !!inAppBrowser();
 
   let current = { url: '', title: '', location: 'page' };
+  let trigger: HTMLElement | null = null;
+  let source: HTMLElement | null = null;
   let closeTimer = 0;
 
   const open = (el: HTMLElement) => {
     const url = new URL(el.dataset.share || location.href, location.href).toString();
     current = { url, title: el.dataset.shareTitle || document.title, location: el.dataset.shareLocation ?? 'page' };
+    trigger = el;
+    const found = el.dataset.shareContent ? document.querySelector<HTMLElement>(el.dataset.shareContent) : null;
+    source = found?.innerText.trim() ? found : null;
     what.textContent = current.title;
     urlField.value = url;
     copyLabel.textContent = sheet.dataset.copy!;
     copyBtn.classList.remove('is-done');
+    textLabel.textContent = sheet.dataset.copyText!;
+    textBtn.classList.remove('is-done');
+    textBtn.hidden = !source;
     sheet.querySelectorAll<HTMLAnchorElement>('a[data-share-channel]').forEach((a) => {
       a.href = channelHref(a.dataset.shareChannel!, url, current.title);
     });
     clearTimeout(closeTimer);
     sheet.showModal();
-    copyBtn.focus();
-    track('share_menu_opened', { url, location: current.location });
+    (source ? textBtn : copyBtn).focus();
+    track('share_menu_opened', { url, location: current.location, has_text: !!source });
   };
 
   document.addEventListener('click', (e) => {
@@ -108,6 +184,20 @@ export function initShare() {
     }
   });
   urlField.addEventListener('focus', () => urlField.select());
+
+  textBtn.addEventListener('click', async () => {
+    if (!source || !trigger) return;
+    const { html, plain, words } = fullText(trigger, source, current.url, sheet.dataset.book!);
+    if (await copyRich(html, plain, textBtn)) {
+      textLabel.textContent = sheet.dataset.textCopied!;
+      textBtn.classList.add('is-done');
+      clearTimeout(closeTimer);
+      closeTimer = window.setTimeout(() => sheet.close(), 1400);
+      track('shared', { url: current.url, method: 'copy_text', location: current.location, words });
+    } else {
+      textLabel.textContent = sheet.dataset.copyFailed!;
+    }
+  });
 
   sheet.querySelectorAll<HTMLAnchorElement>('a[data-share-channel]').forEach((a) =>
     a.addEventListener('click', () => {

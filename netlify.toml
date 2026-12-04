@@ -68,6 +68,12 @@
     Cache-Control = "public, max-age=31536000, immutable"
     X-Robots-Tag = "noindex"
 
+# Animated shorts are shown on their Journal post; search engines should land there, not on the bare page
+[[headers]]
+  for = "/animations/*"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
 # Journal videos and posters. Give a changed video a new file name, since browsers keep these for a week.
 [[headers]]
   for = "/video/*"

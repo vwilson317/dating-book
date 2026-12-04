@@ -289,6 +289,23 @@ Anything written here appears under the video (or is the whole post, for a writt
 
 - The Journal tab appears in the menu once a language has at least one post.
 
+### Animated shorts (HTML pages)
+
+An animation made as a single HTML page (like Chapter 4's "Are You Toxic?" short) can be a Journal post too:
+
+1. Put the page in `public/animations/`, e.g. `public/animations/are-you-toxic.html`. It also works on its own at that address, which is handy for sharing. Search engines are pointed to the Journal post instead.
+2. Add a post with an `embed` block in place of `video`:
+   ```md
+   cover: /animations/are-you-toxic.jpg   # card and link-preview image (a 1280x720 frame works well)
+   chapters: [4]
+   embed:
+     src: /animations/are-you-toxic.html
+     orientation: portrait                # portrait (9:16, default) | landscape
+     duration: 60
+   ```
+
+The post shows the animation in a frame with an "Open full screen" link. Like any post, it appears on its chapter's page (Extras button, the "Watch the extra" link, and the extras section).
+
 ### The Reel → website flow
 
 1. Post a clip as a Reel. In the caption or a story link sticker, link to the post: `https://YOURSITE/journal/<slug>/?utm_source=instagram&utm_medium=reel&utm_campaign=<slug>`
@@ -379,8 +396,8 @@ If a reader switches away and comes back to the same tab, `chapter_read` is sent
 | `contribution_recorded` | **sent by the Stripe webhook**, once per paid contribution, even if the buyer closes the tab. Use this for revenue, not `purchase_completed`, which only fires on the thank-you page. Props: `tier`, `lang`, `value`, `currency`, `session_id`, `ref`, `linked_to_visitor`. No names or emails |
 | `audio_seeked`, `audio_skipped`, `audio_autonext_toggled` | audio controls; props: `from`, `to`, `seconds`, `enabled` |
 | `instagram_clicked` | Instagram links; props: `location` |
-| `share_menu_opened` | a share button opened the share menu; props: `url`, `location` (reader_bar/chapter_end/journal_post/home/…) |
-| `shared` | something was shared from the menu; props: `url`, `location`, `method` (copy/whatsapp/sms/telegram/facebook/x/email/native). Links sent through an app carry `?utm_source=<app>&utm_medium=share`, so visits from shares show up as their own source; a copied link stays clean |
+| `share_menu_opened` | a share button opened the share menu; props: `url`, `location` (reader_bar/chapter_end/journal_post/home/…), `has_text` (true on chapters and written posts, where "Copy full text" is offered) |
+| `shared` | something was shared from the menu; props: `url`, `location`, `method` (copy_text/copy/whatsapp/sms/telegram/facebook/x/email/native), and `words` for copy_text. "Copy full text" copies the title, the whole text and a link back, both formatted (for Docs, Substack, Notion, email) and plain (for WhatsApp, Notes, captions). Links sent through an app carry `?utm_source=<app>&utm_medium=share`, so visits from shares show up as their own source; a copied link stays clean |
 | `landing_chapter_opened` | reader taps a chapter open on the home page; props: `chapter`, `lang`, `title`, `words_total`, `source` |
 | `landing_next_auto_opened` | reader reaches the end of a chapter and the next one opens; same props (`chapter` is the one just finished) |
 | `landing_chapter_page_clicked` | "better reading experience and audio" button; props: `chapter`, `audio` |

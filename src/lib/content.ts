@@ -72,7 +72,7 @@ export const postLang = (p: JournalPost): Lang => {
 };
 export const postSlug = (p: JournalPost) => p.id.replace(/^[a-z]{2}\//, '');
 export const postUrl = (p: JournalPost) => localePath(postLang(p), `/journal/${postSlug(p)}/`);
-export const postKind = (p: JournalPost): 'video' | 'post' => (p.data.video ? 'video' : 'post');
+export const postKind = (p: JournalPost): 'video' | 'post' => (p.data.video || p.data.embed ? 'video' : 'post');
 /** Card / preview image: the cover, else the video's poster */
 export const postImage = (p: JournalPost) => p.data.cover ?? p.data.video?.poster;
 
@@ -85,7 +85,7 @@ export async function getJournal(lang: Lang): Promise<JournalPost[]> {
 /** Posts tied to a chapter (by number, same language), videos first */
 export async function getRelatedPosts(c: Chapter): Promise<JournalPost[]> {
   const posts = (await getJournal(chapterLang(c))).filter((p) => p.data.chapters.includes(c.data.number));
-  return posts.sort((a, b) => Number(!!b.data.video) - Number(!!a.data.video));
+  return posts.sort((a, b) => Number(postKind(b) === 'video') - Number(postKind(a) === 'video'));
 }
 
 // Narrated audio: MP3s in public/audio/<lang>/, indexed by `npm run audio` (scripts/audio.mjs). Keyed "<lang>:<number>".
