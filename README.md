@@ -477,6 +477,79 @@ No email address is ever sent to PostHog. **Signup rate per placement:** Funnel 
 
 To track new buttons without writing code, add `data-track="event_name"` and `data-prop-anything="value"` to any element.
 
+### Is it Instagram, or the first page of the book?
+
+Three questions answer it: how long people stay, how far they scroll, and whether they read past Chapter 1. Run these in PostHog: **SQL insight → paste → Run**. Each compares visitors from Instagram's in-app browser (where almost all Instagram traffic opens) with everyone else, over the last 30 days.
+
+**1. Do visitors stay and scroll?** Time on page and scroll depth, per kind of page:
+
+```sql
+SELECT
+  if(properties.in_app_browser = 'instagram', 'instagram', 'other') AS source,
+  properties.page_type AS page,
+  count() AS views,
+  round(median(toFloat(properties.$prev_pageview_duration))) AS median_seconds,
+  round(100 * countIf(toFloat(properties.$prev_pageview_duration) < 10) / count()) AS pct_left_within_10s,
+  round(100 * avg(toFloat(properties.$prev_pageview_max_content_percentage))) AS avg_pct_scrolled
+FROM events
+WHERE event = '$pageleave' AND timestamp > now() - INTERVAL 30 DAY
+GROUP BY source, page
+HAVING views >= 5
+ORDER BY views DESC
+```
+
+**2. Where does Chapter 1 lose people?** Of the people who started it, how many passed each point:
+
+```sql
+SELECT
+  if(properties.in_app_browser = 'instagram', 'instagram', 'other') AS source,
+  countDistinctIf(distinct_id, event = 'chapter_started') AS started,
+  countDistinctIf(distinct_id, event = 'chapter_progress' AND toInt(properties.percent) = 25) AS reached_25,
+  countDistinctIf(distinct_id, event = 'chapter_progress' AND toInt(properties.percent) = 50) AS reached_50,
+  countDistinctIf(distinct_id, event = 'chapter_progress' AND toInt(properties.percent) = 75) AS reached_75,
+  countDistinctIf(distinct_id, event = 'chapter_finished') AS finished
+FROM events
+WHERE event IN ('chapter_started', 'chapter_progress', 'chapter_finished')
+  AND toInt(properties.chapter) = 1
+  AND timestamp > now() - INTERVAL 30 DAY
+GROUP BY source
+```
+
+**3. Do they read past Chapter 1?** Per reader (one device), how many went on:
+
+```sql
+SELECT
+  source,
+  count() AS started_ch1,
+  round(100 * countIf(finished_1) / count()) AS pct_finished_ch1,
+  round(100 * countIf(chapters >= 2) / count()) AS pct_started_another,
+  round(100 * countIf(chapters >= 4) / count()) AS pct_read_4_plus
+FROM (
+  SELECT
+    distinct_id,
+    if(max(properties.in_app_browser = 'instagram'), 'instagram', 'other') AS source,
+    countDistinctIf(properties.chapter, event = 'chapter_started') AS chapters,
+    max(event = 'chapter_finished' AND toInt(properties.chapter) = 1) AS finished_1,
+    max(event = 'chapter_started' AND toInt(properties.chapter) = 1) AS started_1
+  FROM events
+  WHERE event IN ('chapter_started', 'chapter_finished') AND timestamp > now() - INTERVAL 30 DAY
+  GROUP BY distinct_id
+)
+WHERE started_1
+GROUP BY source
+```
+
+**How to read the results**
+
+| What you see | What it points to | What to try |
+|---|---|---|
+| Instagram visitors leave within seconds and barely scroll, while others read | **Instagram**: the post promised something the page doesn't show straight away, or the wrong people tapped | Link Reels to the matching Journal video or chapter, not the home page; make the post's hook match the page's first lines |
+| Both groups start Chapter 1 but most stop before 25–50% | **The first page of the book** | Rework Chapter 1's opening; try the Introduction or a later chapter as the one that opens first on the home page (`FIRST_OPEN` in `src/pages/[...lang]/index.astro`) |
+| They finish Chapter 1 but don't start another | **The handoff between chapters** | Stronger cliffhanger or "next chapter" prompt at the end; the email signup there catches the rest |
+| Numbers look fine but few come back | **Return visits** | That's what the email list is for. Watch `email_subscribed` and returning visitors |
+
+A few dozen readers per group is enough to see a clear difference. With fewer, wait a week before deciding. Time-on-page and scroll numbers come from PostHog's automatic `$pageleave` event (`capture_pageleave` is on), so they cover every page, including people who never started a chapter.
+
 ### Instagram links
 
 Add UTM tags so PostHog can show which posts drive traffic:
