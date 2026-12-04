@@ -1,0 +1,96 @@
+---
+// The share menu every share button opens (any element with data-share="<url>"; logic in
+// src/scripts/share.ts). Copy link comes first. One copy of this lives in Base.astro.
+import { t, type Lang } from '../i18n/ui';
+import Icon from './home/Icon.astro';
+
+interface Props {
+  lang: Lang;
+}
+const s = t(Astro.props.lang);
+// Brand marks drawn as simple letters/glyphs, so no third-party assets load
+const channels = [
+  { id: 'whatsapp', label: 'WhatsApp', mark: 'W', color: '#25d366' },
+  { id: 'sms', label: s.shareMessages, icon: 'sms' as const, color: '#34c759', phoneOnly: true },
+  { id: 'telegram', label: 'Telegram', icon: 'send' as const, color: '#229ed9' },
+  { id: 'facebook', label: 'Facebook', mark: 'f', color: '#1877f2' },
+  { id: 'x', label: 'X', mark: '𝕏', color: '#111111' },
+  { id: 'email', label: s.shareEmail, icon: 'mail' as const, color: '#6b7280' },
+];
+---
+
+<dialog id="share-sheet" class="share-sheet" aria-labelledby="share-sheet-title" data-copied={s.shareCopied} data-copy={s.shareCopy} data-copy-failed={s.shareCopyFailed}>
+  <div class="share-sheet-head">
+    <h2 id="share-sheet-title">{s.shareTitle}</h2>
+    <button type="button" class="share-sheet-close" data-share-close aria-label={s.shareClose}>✕</button>
+  </div>
+  <p class="share-sheet-what" data-share-what></p>
+  <input class="share-sheet-url" type="text" readonly data-share-url aria-label={s.shareCopy} />
+
+  <button type="button" class="share-sheet-copy" data-share-channel="copy">
+    <Icon name="content_copy" class="text-[22px]" />
+    <span data-share-copy-label>{s.shareCopy}</span>
+  </button>
+
+  <ul class="share-sheet-grid">
+    {
+      channels.map((c) => (
+        <li data-phone-only={c.phoneOnly ? '' : undefined}>
+          <a href="#" target="_blank" rel="noopener" data-share-channel={c.id}>
+            <span class="share-sheet-icon" style={`background:${c.color}`}>
+              {c.icon ? <Icon name={c.icon} class="text-[22px]" /> : <span class="share-sheet-mark">{c.mark}</span>}
+            </span>
+            <span>{c.label}</span>
+          </a>
+        </li>
+      ))
+    }
+    <li data-native-only hidden>
+      <button type="button" data-share-channel="native">
+        <span class="share-sheet-icon" style="background:#9ca3af"><Icon name="more_horiz" class="text-[22px]" /></span>
+        <span>{s.shareMore}</span>
+      </button>
+    </li>
+  </ul>
+</dialog>
+
+<style is:global>
+  .share-sheet {
+    border: 0;
+    padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+    width: 100%;
+    max-width: 440px;
+    margin: auto auto 0;
+    border-radius: 20px 20px 0 0;
+    background: #fcf9f8;
+    color: #1c1b1b;
+    font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+  }
+  @media (min-width: 640px) {
+    .share-sheet { margin: auto; border-radius: 20px; }
+  }
+  .share-sheet[open] { animation: share-up 0.18s ease-out; }
+  @keyframes share-up { from { transform: translateY(24px); opacity: 0; } }
+  .share-sheet::backdrop { background: rgb(0 0 0 / 0.45); }
+  .share-sheet-head { display: flex; align-items: center; justify-content: space-between; }
+  .share-sheet-head h2 { margin: 0; font-size: 18px; font-weight: 700; }
+  .share-sheet-close { width: 36px; height: 36px; border: 0; border-radius: 999px; background: #f0eded; cursor: pointer; font-size: 15px; }
+  .share-sheet-what { margin: 4px 0 12px; font-size: 14px; color: #5f5e5e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .share-sheet-url {
+    width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px; margin-bottom: 10px;
+    border: 1px solid #e5e2e1; border-radius: 10px; background: #fff; font: 14px/1 inherit; color: #5f5e5e;
+  }
+  .share-sheet-copy {
+    width: 100%; height: 52px; display: flex; align-items: center; justify-content: center; gap: 10px;
+    border: 0; border-radius: 12px; background: #1c5e47; color: #fff; font: 600 16px/1 inherit; cursor: pointer;
+  }
+  .share-sheet-copy.is-done { background: #2e7d5b; }
+  .share-sheet-grid { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 6px; }
+  .share-sheet-grid a, .share-sheet-grid button {
+    display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%;
+    border: 0; background: none; padding: 0; color: inherit; text-decoration: none; font: 500 12px/1.2 inherit; cursor: pointer;
+  }
+  .share-sheet-icon { width: 48px; height: 48px; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #fff; }
+  .share-sheet-mark { font: 700 22px/1 Georgia, serif; }
+  html:not([data-phone]) .share-sheet-grid [data-phone-only] { display: none; }
+</style>
