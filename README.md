@@ -310,6 +310,30 @@ Anything written here appears under the video (or is the whole post, for a writt
   The post links back to those chapters ("From the book").
 - **Inside the chapter text:** write a normal Markdown link, e.g. `[watch what happened next](/journal/rain-night/)`. Links to the Journal get a ▶ in front. Any other link to a page on the site works the same way, and both kinds are tracked.
 
+## Email list
+
+Instagram decides who sees your posts. An email list is yours, and it's where "come back for the next chapter" actually happens. The site offers **Chapter 1 as a PDF plus every new chapter by email**, in all three languages:
+- right after the first chapter on the home page (the Instagram landing page);
+- at the end of every chapter;
+- under every Journal post;
+- on its own page at `/subscribe/` for your Instagram bio and stories: `https://YOURSITE/subscribe/?utm_source=instagram&utm_medium=bio`;
+- as a footer link.
+
+After signing up, the reader gets the Chapter 1 PDF to download straight away, and the signup boxes disappear for them.
+
+**Where signups go**
+- **Always:** they're saved in Netlify Blobs (store `subscribers`, one entry per email address, with language, which form, and where they first came from), so none are lost even before an email service is set up. To see them: Netlify → your site → **Blobs**.
+- **For sending emails, connect MailerLite.** It has a free plan with automations; check its current limits.
+  1. In MailerLite, create a group (e.g. "Book readers"). To send welcome emails in each language, create one group per language.
+  2. **Integrations → API → Generate new token.**
+  3. In Netlify → Site configuration → Environment variables, add `MAILERLITE_API_KEY` and `MAILERLITE_GROUP_ID`. Optionally add `MAILERLITE_GROUP_ID_PT` and `MAILERLITE_GROUP_ID_ES` so Portuguese and Spanish signups land in their own groups. Redeploy.
+  4. In MailerLite, make an **automation**: "When subscriber joins group" → send a welcome email with the Chapter 1 PDF link (`https://YOURSITE/pdfs/en/chapter-01-v1.pdf`) and a link back to the site.
+  5. For new chapters, send a campaign when you release. Or point an RSS campaign at `/rss.xml` (`/pt/rss.xml`, `/es/rss.xml`), if your plan includes it, so new chapters go out automatically.
+
+  New signups from then on are added to MailerLite as they happen. To bring over earlier ones, copy them out of the Blobs store and use MailerLite's import.
+
+**Spam:** the form has a hidden field that only bots fill in, and ignores submissions made faster than a person could type. Signing up twice is harmless.
+
 ## Analytics (PostHog)
 
 1. Copy your Project API key from PostHog (Project settings → *Project API key*, starts with `phc_`).
@@ -435,11 +459,96 @@ Every video event includes `video` (the post's slug), `title`, `lang`, `duration
 
 **Do chapters send people to videos, and back?** Trends on `related_content_clicked` by `location`, and `journal_chapter_clicked` by `chapter`.
 
+### Email signup events
+
+| Event | When | Extra properties |
+|---|---|---|
+| `section_viewed` | A signup box scrolled into view | `section` = email_capture_home / email_capture_chapter_end / email_capture_journal / email_capture_subscribe_page |
+| `email_capture_submitted` | Tapped the button | `location` |
+| `email_capture_succeeded` | Signed up | `location`, `new` (false if already on the list) |
+| `email_capture_failed` | Didn't go through | `location`, `reason` (email/server/network) |
+| `email_subscribed` | **Sent by the server** for each signup, so it counts even if the page closes. Use this for totals | `lang`, `source`, `ref`, `new`, `provider_synced` |
+
+No email address is ever sent to PostHog. **Signup rate per placement:** Funnel `section_viewed` (section = email_capture_…) → `email_capture_succeeded`, broken down by `section`/`location`.
+
 ### Properties on every event
 
-`lang` (`en`/`pt`/`es`), `page_type` (home, chapters, chapter, journal, journal_post, preview, buy, downloads, 404, offline, …), `display_mode` (browser vs. installed app), `in_app_browser`, `is_supporter`, and the reader's display settings.
+`lang` (`en`/`pt`/`es`), `page_type` (home, chapters, chapter, journal, journal_post, preview, buy, downloads, 404, offline, …), `display_mode` (browser vs. installed app), `in_app_browser`, `is_supporter`, `is_subscriber`, and the reader's display settings.
 
 To track new buttons without writing code, add `data-track="event_name"` and `data-prop-anything="value"` to any element.
+
+### Is it Instagram, or the first page of the book?
+
+Three questions answer it: how long people stay, how far they scroll, and whether they read past Chapter 1. Run these in PostHog: **SQL insight → paste → Run**. Each compares visitors from Instagram's in-app browser (where almost all Instagram traffic opens) with everyone else, over the last 30 days.
+
+**1. Do visitors stay and scroll?** Time on page and scroll depth, per kind of page:
+
+```sql
+SELECT
+  if(properties.in_app_browser = 'instagram', 'instagram', 'other') AS source,
+  properties.page_type AS page,
+  count() AS views,
+  round(median(toFloat(properties.$prev_pageview_duration))) AS median_seconds,
+  round(100 * countIf(toFloat(properties.$prev_pageview_duration) < 10) / count()) AS pct_left_within_10s,
+  round(100 * avg(toFloat(properties.$prev_pageview_max_content_percentage))) AS avg_pct_scrolled
+FROM events
+WHERE event = '$pageleave' AND timestamp > now() - INTERVAL 30 DAY
+GROUP BY source, page
+HAVING views >= 5
+ORDER BY views DESC
+```
+
+**2. Where does Chapter 1 lose people?** Of the people who started it, how many passed each point:
+
+```sql
+SELECT
+  if(properties.in_app_browser = 'instagram', 'instagram', 'other') AS source,
+  countDistinctIf(distinct_id, event = 'chapter_started') AS started,
+  countDistinctIf(distinct_id, event = 'chapter_progress' AND toInt(properties.percent) = 25) AS reached_25,
+  countDistinctIf(distinct_id, event = 'chapter_progress' AND toInt(properties.percent) = 50) AS reached_50,
+  countDistinctIf(distinct_id, event = 'chapter_progress' AND toInt(properties.percent) = 75) AS reached_75,
+  countDistinctIf(distinct_id, event = 'chapter_finished') AS finished
+FROM events
+WHERE event IN ('chapter_started', 'chapter_progress', 'chapter_finished')
+  AND toInt(properties.chapter) = 1
+  AND timestamp > now() - INTERVAL 30 DAY
+GROUP BY source
+```
+
+**3. Do they read past Chapter 1?** Per reader (one device), how many went on:
+
+```sql
+SELECT
+  source,
+  count() AS started_ch1,
+  round(100 * countIf(finished_1) / count()) AS pct_finished_ch1,
+  round(100 * countIf(chapters >= 2) / count()) AS pct_started_another,
+  round(100 * countIf(chapters >= 4) / count()) AS pct_read_4_plus
+FROM (
+  SELECT
+    distinct_id,
+    if(max(properties.in_app_browser = 'instagram'), 'instagram', 'other') AS source,
+    countDistinctIf(properties.chapter, event = 'chapter_started') AS chapters,
+    max(event = 'chapter_finished' AND toInt(properties.chapter) = 1) AS finished_1,
+    max(event = 'chapter_started' AND toInt(properties.chapter) = 1) AS started_1
+  FROM events
+  WHERE event IN ('chapter_started', 'chapter_finished') AND timestamp > now() - INTERVAL 30 DAY
+  GROUP BY distinct_id
+)
+WHERE started_1
+GROUP BY source
+```
+
+**How to read the results**
+
+| What you see | What it points to | What to try |
+|---|---|---|
+| Instagram visitors leave within seconds and barely scroll, while others read | **Instagram**: the post promised something the page doesn't show straight away, or the wrong people tapped | Link Reels to the matching Journal video or chapter, not the home page; make the post's hook match the page's first lines |
+| Both groups start Chapter 1 but most stop before 25–50% | **The first page of the book** | Rework Chapter 1's opening; try the Introduction or a later chapter as the one that opens first on the home page (`FIRST_OPEN` in `src/pages/[...lang]/index.astro`) |
+| They finish Chapter 1 but don't start another | **The handoff between chapters** | Stronger cliffhanger or "next chapter" prompt at the end; the email signup there catches the rest |
+| Numbers look fine but few come back | **Return visits** | That's what the email list is for. Watch `email_subscribed` and returning visitors |
+
+A few dozen readers per group is enough to see a clear difference. With fewer, wait a week before deciding. Time-on-page and scroll numbers come from PostHog's automatic `$pageleave` event (`capture_pageleave` is on), so they cover every page, including people who never started a chapter.
 
 ### Instagram links
 

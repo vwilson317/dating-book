@@ -45,3 +45,20 @@ export async function captureContribution(session: Stripe.Checkout.Session): Pro
     console.warn(`analytics failed for ${session.id}:`, err instanceof Error ? err.message : err);
   }
 }
+
+/** Any other server-side event. Never throws. Pass no names or email addresses in `properties`. */
+export async function captureEvent(event: string, distinctId: string, properties: Record<string, unknown>): Promise<void> {
+  const key = process.env.PUBLIC_POSTHOG_KEY;
+  if (!key) return;
+  try {
+    const res = await fetch(CAPTURE_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      body: JSON.stringify({ api_key: key, event, distinct_id: distinctId, properties: { ...properties, $process_person_profile: false } }),
+    });
+    if (!res.ok) console.warn(`analytics rejected ${event}: ${res.status}`);
+  } catch (err) {
+    console.warn(`analytics failed for ${event}:`, err instanceof Error ? err.message : err);
+  }
+}

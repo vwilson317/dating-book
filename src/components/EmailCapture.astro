@@ -1,0 +1,80 @@
+---
+// "Chapter 1 + new chapters by email" signup (src/scripts/email.ts, netlify/functions/subscribe.ts).
+// Hidden for readers who already signed up on this device. `location` says which placement it is in
+// analytics: chapter_end, home, journal, subscribe_page.
+import { getPublishedChapters } from '../lib/content';
+import { t, type Lang } from '../i18n/ui';
+import Icon from './home/Icon.astro';
+
+interface Props {
+  lang: Lang;
+  location: string;
+  /** Big version for the /subscribe/ page */
+  standalone?: boolean;
+}
+const { lang, location, standalone = false } = Astro.props;
+const s = t(lang);
+// The PDF they get right away: Chapter 1, or the first chapter that has one
+const chapters = await getPublishedChapters(lang);
+const gift = chapters.find((c) => c.data.number === 1 && c.data.versions[0]) ?? chapters.find((c) => c.data.versions[0]);
+const giftPdf = gift?.data.versions[0]?.file;
+const id = `email-${location}`;
+---
+
+<section
+  class:list={['email-capture rounded-2xl bg-sand-light shadow-sm', standalone ? 'p-space-lg md:p-space-xl' : 'p-space-md md:p-space-lg']}
+  data-email-capture={location}
+  data-track-view={`email_capture_${location}`}
+  aria-labelledby={`${id}-title`}
+>
+  <div data-email-form-wrap class="flex flex-col gap-space-sm">
+    <span class="self-start inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary font-label-sm text-label-sm uppercase tracking-wider">
+      <Icon name="send" class="text-[15px]" />
+      {s.emailEyebrow}
+    </span>
+    <h2 id={`${id}-title`} class:list={['text-primary font-serif font-bold', standalone ? 'font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg' : 'font-headline-md text-headline-md']}>{s.emailTitle}</h2>
+    <p class="font-body-md text-body-md text-on-surface-variant max-w-xl">{s.emailBody}</p>
+    <form class="flex flex-col sm:flex-row gap-space-xs pt-space-xs" method="post" action="/api/subscribe" data-email-form novalidate>
+      <label class="sr-only" for={`${id}-input`}>{s.emailLabel}</label>
+      <input
+        id={`${id}-input`}
+        class="w-full sm:flex-1 min-w-0 h-12 px-space-md rounded-lg bg-surface-container-lowest border border-outline-variant focus:border-primary focus:outline-2 focus:outline-primary/30 font-body-md text-body-md text-on-surface"
+        type="email"
+        name="email"
+        autocomplete="email"
+        inputmode="email"
+        placeholder={s.emailPlaceholder}
+        required
+      />
+      <button type="submit" class="h-12 px-space-md rounded-lg bg-primary hover:bg-botanical-deep text-on-primary font-label-lg text-label-lg whitespace-nowrap transition-colors disabled:opacity-60">{s.emailCta}</button>
+      <input type="hidden" name="lang" value={lang} />
+      <input type="hidden" name="source" value={location} />
+      <input type="hidden" name="page" value={Astro.url.pathname} />
+      <input type="hidden" name="ref" value="" />
+      <input type="hidden" name="elapsed" value="0" />
+      <!-- left empty by people; bots fill it in -->
+      <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">
+        <label>Website <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+      </div>
+    </form>
+    <p class="font-body-sm text-body-sm text-on-surface-variant" data-email-error hidden role="alert"></p>
+    <p class="font-label-sm text-label-sm text-on-surface-variant">{s.emailFine}</p>
+  </div>
+
+  <div data-email-thanks hidden class="flex flex-col gap-space-sm" role="status">
+    <span class="self-start inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary font-label-sm text-label-sm uppercase tracking-wider">
+      <Icon name="check_circle" class="text-[15px]" />
+      {s.emailThanksEyebrow}
+    </span>
+    <h2 class="font-headline-md text-headline-md text-primary font-serif font-bold">{s.emailThanksTitle}</h2>
+    <p class="font-body-md text-body-md text-on-surface-variant max-w-xl">{giftPdf ? s.emailThanksBody : s.emailThanksBodyNoPdf}</p>
+    {
+      giftPdf && (
+        <a class="self-start inline-flex items-center gap-2 px-space-md py-2.5 rounded-lg bg-primary hover:bg-botanical-deep text-on-primary font-label-md text-label-md transition-colors" href={giftPdf} download data-track="pdf_downloaded" data-prop-kind="email_gift" data-prop-chapter={String(gift!.data.number)} data-prop-file={giftPdf}>
+          <Icon name="download" class="text-[18px]" />
+          {s.emailGiftCta}
+        </a>
+      )
+    }
+  </div>
+</section>

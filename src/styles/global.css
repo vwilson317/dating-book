@@ -2426,3 +2426,8 @@ html:has(.support-modal[open]) {
 html:not([data-support-ready]) [data-support-gate] {
   display: none !important;
 }
+
+/* Email signup boxes are hidden once this reader has signed up (src/scripts/email.ts) */
+html[data-subscribed] [data-email-capture] {
+  display: none !important;
+}

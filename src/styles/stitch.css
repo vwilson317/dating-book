@@ -12,6 +12,8 @@
 @source '../components/AudioPlayer.astro';
 @source '../components/Feedback.astro';
 @source '../components/JournalCard.astro';
+@source '../components/EmailCapture.astro';
+@source '../pages/[...lang]/subscribe.astro';
 @source '../components/VideoPlayer.astro';
 @source '../pages/[...lang]/journal/*.astro';
 

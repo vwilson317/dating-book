@@ -11,6 +11,7 @@ import PdfVersions from '../PdfVersions.astro';
 import Placeholder from '../Placeholder.astro';
 import Icon from '../home/Icon.astro';
 import JournalCard from '../JournalCard.astro';
+import EmailCapture from '../EmailCapture.astro';
 
 interface Props {
   chapter: Chapter;
@@ -197,6 +198,8 @@ const wrap = 'w-full max-w-[1280px] mx-auto px-margin-mobile md:px-margin lg:px-
             </section>
           )
         }
+
+        {!preview && <EmailCapture lang={lang} location="chapter_end" />}
 
         <Feedback lang={lang} number={number} label={label} title={title} />
 
