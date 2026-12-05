@@ -4,6 +4,10 @@ title: Cómo Conocí a Mi Esposa
 excerpt: Desde que me mudé al extranjero, he salido sobre todo en Colombia y en Río, casi siempre sin un idioma en común. La gente me pregunta con frecuencia por qué…
 published: 2026-11-16
 status: published
+fold:
+  start: 4
+  end: 1
+teaseNext: 2
 versions:
   - label: v1
     date: 2026-11-16

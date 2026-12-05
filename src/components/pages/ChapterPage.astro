@@ -2,7 +2,7 @@
 // One chapter, from stitch/chapter_1_reader_audio and stitch/mobile_chapter_1_reader.
 // scripts/reading.ts needs .chapter, .prose, #chapter-end and #progress-bar.
 import type { Chapter, JournalPost } from '../../lib/content';
-import { postSlug, postUrl, chapterAudio, chapterLabel, chapterLang, chapterUrl, formatClock, formatDate, readingMinutes, wordCount } from '../../lib/content';
+import { postSlug, postUrl, chapterAudio, chapterLabel, chapterLang, chapterUrl, formatClock, formatDate, htmlWordCount, readingMinutes, textBlocks, wordCount } from '../../lib/content';
 import { SITE, instagramUrl } from '../../site.config';
 import { localePath, t } from '../../i18n/ui';
 import AudioPlayer from '../AudioPlayer.astro';
@@ -45,6 +45,26 @@ const audio = preview ? undefined : chapterAudio(chapter);
 const index = playlist.findIndex((c) => c.data.number === number);
 const upNext = playlist.slice(index + 1, index + 3);
 const feedbackOn = !!SITE.whatsapp || import.meta.env.DEV;
+// Shortened chapter (frontmatter `fold`): opening and ending shown, the middle behind a "…" that opens it.
+// Only when it hides at least two blocks; drafts sent to the people in the story always show everything.
+const blocks = textBlocks(chapter);
+const foldCfg = preview ? undefined : chapter.data.fold;
+const fold =
+  foldCfg && blocks.length - foldCfg.start - foldCfg.end >= 2
+    ? {
+        head: blocks.slice(0, foldCfg.start).join('\n'),
+        middle: blocks.slice(foldCfg.start, blocks.length - foldCfg.end).join('\n'),
+        tail: blocks.slice(blocks.length - foldCfg.end).join('\n'),
+      }
+    : undefined;
+const wordsFull = wordCount(chapter.body);
+const wordsHidden = fold ? htmlWordCount(fold.middle) : 0;
+// The opening of the next chapter (frontmatter `teaseNext`), right where this one's text ends.
+// Links are taken out because the whole teaser is one link.
+const teaser =
+  !preview && next && chapter.data.teaseNext
+    ? textBlocks(next).slice(0, chapter.data.teaseNext).join('\n').replace(/<\/?a\b[^>]*>/gi, '')
+    : undefined;
 const wrap = 'w-full max-w-[1280px] mx-auto px-margin-mobile md:px-margin lg:px-margin-desktop';
 ---
 
@@ -140,7 +160,8 @@ const wrap = 'w-full max-w-[1280px] mx-auto px-margin-mobile md:px-margin lg:px-
         data-title={title}
         data-label={label}
         data-version={chapter.data.versions[0]?.label ?? 'v1'}
-        data-words={wordCount(chapter.body)}
+        data-words={wordsFull - wordsHidden}
+        data-words-full={fold ? wordsFull : undefined}
         data-preview={preview ? '' : undefined}
       >
         {
@@ -181,8 +202,49 @@ const wrap = 'w-full max-w-[1280px] mx-auto px-margin-mobile md:px-margin lg:px-
           )
         }
 
-        <div class="prose max-w-[42rem]"><Content /></div>
+        {
+          fold ? (
+            <div class="prose max-w-[42rem]" data-folded>
+              <Fragment set:html={fold.head} />
+              <details class="fold" id="fold">
+                <summary class="fold-summary">
+                  <span class="fold-dots" aria-hidden="true">…</span>
+                  <span class="fold-cta">
+                    <span>{s.foldOpen}</span>
+                    <span class="fold-meta">{s.foldMore(Math.max(1, Math.round(wordsHidden / 230)))}</span>
+                    <Icon name="expand_more" class="text-[20px]" />
+                  </span>
+                </summary>
+                <Fragment set:html={fold.middle} />
+              </details>
+              <Fragment set:html={fold.tail} />
+            </div>
+          ) : (
+            <div class="prose max-w-[42rem]"><Content /></div>
+          )
+        }
         <div id="chapter-end"></div>
+
+        {
+          teaser && next && (
+            <a
+              href={chapterUrl(next)}
+              class="teaser group max-w-[42rem] rounded-xl p-space-lg bg-surface-container-lowest shadow-sm hover:shadow-md transition-shadow flex flex-col gap-space-sm"
+              data-track="next_teaser_clicked"
+              data-prop-from={String(number)}
+              data-prop-to={String(next.data.number)}
+              data-track-view="next_teaser"
+            >
+              <span class="font-label-sm text-label-sm uppercase tracking-wider text-terracotta-accent">{s.teaserEyebrow(chapterLabel(next))}</span>
+              <span class="font-headline-md text-headline-md text-primary leading-tight group-hover:text-botanical-deep transition-colors">{next.data.title}</span>
+              <div class="teaser-text" set:html={teaser} />
+              <span class="self-start inline-flex items-center gap-1.5 px-space-md py-2.5 rounded-lg bg-primary group-hover:bg-botanical-deep text-on-primary font-label-lg text-label-lg shadow-md transition-colors">
+                {s.teaserCta}
+                <Icon name="arrow_forward" class="text-[18px]" />
+              </span>
+            </a>
+          )
+        }
 
         {!preview && (
         <section class="rounded-xl p-space-lg bg-surface-container-low flex flex-col items-center gap-space-sm text-center">

@@ -27,6 +27,13 @@ const chapters = defineCollection({
     // "draft" hides it from the site entirely.
     status: z.enum(['published', 'coming-soon', 'preview', 'draft']).default('published'),
     versions: z.array(pdfVersion).default([]),
+    // Show a shortened chapter: the first `start` and last `end` paragraphs, with a "…" that opens the
+    // rest. Counts are top-level blocks of the text (paragraphs and * * * breaks). Each language counts
+    // its own paragraphs. A release keeps this, but check the counts if the chapter's text changed.
+    fold: z.object({ start: z.number().int().min(1), end: z.number().int().min(0).default(1) }).optional(),
+    // At the end of the chapter, show the opening of the next chapter (this many paragraphs) with a
+    // "Keep reading" link, so readers land on its hook instead of on the end-of-chapter boxes.
+    teaseNext: z.number().int().min(1).optional(),
   }),
 });
 

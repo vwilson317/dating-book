@@ -5,6 +5,9 @@ title: Praticamente Inofensivo
 excerpt: Ninguém disse que namorar seria fácil. Isso é ainda mais verdade quando você está namorando no exterior e não fala o idioma.
 published: 2026-11-04
 status: published
+fold:
+  start: 10
+  end: 3
 versions:
   - label: v2
     date: 2026-11-08

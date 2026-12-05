@@ -194,6 +194,21 @@ Put the PDF at `public/pdfs/en/chapter-04-v1.pdf` (or `pdfs/pt/`).
 - `preview` builds a private page for a rough draft (see below).
 - `draft` hides the chapter completely.
 
+#### Shortening a chapter and teasing the next one
+
+Two optional frontmatter settings help readers get from one chapter to the next without changing the text. A release keeps both.
+
+```md
+fold:          # show only the opening and the ending, with a "…" that opens the rest
+  start: 4     # paragraphs shown before the "…"
+  end: 1       # paragraphs shown after it
+teaseNext: 2   # after the text, show this many paragraphs of the next chapter with "Keep reading"
+```
+
+Counts are paragraphs of the chapter text (a `* * *` break counts as one). Each language file has its own counts, since translations don't always split paragraphs the same way. If a release changes a folded chapter's text, check the counts still land where you want. The "…" opens in place, find-in-page opens it too, and readers coming back mid-chapter get the whole chapter. "Copy full text", the audio and the PDFs always have the whole chapter. Drafts (`preview`) are never shortened.
+
+Right now the Introduction is folded around its slower middle, and Chapter 1 is folded down to the setup and the last line, then teases the opening of Chapter 2.
+
 ### Sharing a rough draft (preview links)
 
 To get early feedback from the people in a story before it's published, set `status: preview` in the chapter's frontmatter and deploy. The chapter gets a page at `/preview/<slug>/` (`/pt/preview/<slug>/`, `/es/preview/<slug>/`), using the file name as the slug unless you set `slug`. Send that link to them.
@@ -368,9 +383,12 @@ Every reading event includes `chapter`, `lang`, `title`, `version` (the chapter'
 | `chapter_started` | The reader actually begins: 15 seconds of active reading, or 10% of the text scrolled | `active_seconds`, `percent` |
 | `chapter_progress` | Passes 25 / 50 / 75 / 90% of the chapter text | `percent`, `active_seconds` |
 | `chapter_finished` | Reaches the end of the text | `active_seconds`, `skimmed` (true if they scrolled faster than ~700 words/min) |
+| `chapter_fold_opened` | Opens the "…" of a shortened chapter | `percent` (how far into the short version), `active_seconds`, `auto` (true when it opened for them: find in page, or resuming mid-chapter) |
 | `chapter_read` | **Visit summary**, sent when the reader leaves, switches apps, or closes the tab | `percent_read`, `words_read`, `active_seconds`, `words_per_minute`, `started`, `finished`, `bounced`, `summary_number` |
 
 "Active" time only counts while the page is on screen and the reader has scrolled or touched it in the last 60 seconds. Time with the phone in a pocket doesn't inflate the numbers.
+
+On a shortened chapter, reading events also have `folded` (true until the "…" is opened), and `words_total` counts only the words on screen until then, so a quick read of the short version doesn't count as skimming. Percentages are of the text on screen at the time.
 
 Every reading event has a `source` property: `chapter_page` or `landing` (the home page accordion). Break down by `source` to compare them. On the home page, time only counts for the chapter on screen, and a chapter that was never on screen sends nothing.
 
@@ -384,6 +402,7 @@ If a reader switches away and comes back to the same tab, `chapter_read` is sent
 | `pdf_downloaded` | any PDF click; props: `kind` (chapter/edition), `chapter`, `version`, `file` |
 | `next_chapter_clicked` | reader taps "Next →"; props: `from`, `location` (pager/reader_bar) |
 | `previous_chapter_clicked` | "← Previous"; props: `from` |
+| `next_teaser_clicked` | "Keep reading" on the next chapter's opening at the end of a chapter (`teaseNext`); props: `from`, `to`. Seen: `section_viewed` with `section` = `next_teaser` |
 | `up_next_clicked` | chapter sidebar; props: `from`, `to` |
 | `chapter_card_clicked` | chapter directory card; props: `chapter`, `audio` |
 | `chapter_audio_clicked` | a link straight to a chapter's audio; props: `chapter`, `location` (directory/audio_card/reader_bar) |

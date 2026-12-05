@@ -666,6 +666,82 @@ body {
   border-radius: 4px;
 }
 
+/* Shortened chapter (frontmatter `fold`): the "…" between the opening and the ending */
+.prose details.fold {
+  margin: 0 0 1.3em;
+}
+.prose .fold-summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0 0.5rem;
+  -webkit-tap-highlight-color: transparent;
+}
+.prose .fold-summary::-webkit-details-marker {
+  display: none;
+}
+.prose .fold-dots {
+  font-family: var(--serif-display);
+  font-size: 2.6em;
+  line-height: 0.6;
+  letter-spacing: 0.15em;
+  color: var(--accent);
+}
+.prose .fold-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem 0.5rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 999px;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--accent);
+  transition: background-color 0.15s ease;
+}
+.prose .fold-summary:hover .fold-cta {
+  background: var(--accent-soft);
+}
+.prose .fold-meta {
+  font-weight: 400;
+  opacity: 0.75;
+}
+/* once opened it reads as one continuous chapter */
+.prose details.fold[open] {
+  margin: 0;
+}
+.prose details.fold[open] > .fold-summary {
+  display: none;
+}
+
+/* The next chapter's opening (frontmatter `teaseNext`), fading out into "Keep reading" */
+.teaser-text {
+  position: relative;
+  max-height: 13.5em;
+  overflow: hidden;
+  font-family: var(--serif-body);
+  font-size: calc(1.05rem * var(--scale));
+  line-height: 1.7;
+  text-wrap: pretty;
+  color: var(--ink);
+}
+.teaser-text p {
+  margin: 0 0 1em;
+}
+.teaser-text::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 4.5em;
+  background: linear-gradient(to bottom, transparent, var(--st-lowest));
+  pointer-events: none;
+}
+
 .chapter-end {
   margin: 3rem 0 2rem;
   padding: 2rem 1.5rem;

@@ -5,6 +5,9 @@ title: Más o Menos Inofensivo
 excerpt: Nadie dijo que salir con alguien sería fácil. Y eso es aún más cierto cuando estás saliendo en el extranjero y no hablas el idioma.
 published: 2026-11-16
 status: published
+fold:
+  start: 10
+  end: 3
 versions:
   - label: v1
     date: 2026-11-16

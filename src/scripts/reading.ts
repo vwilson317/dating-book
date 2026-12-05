@@ -4,6 +4,8 @@
 //   chapter_started   – reader actually began reading (15s of active reading or 10% of the text)
 //   chapter_progress  – passed 25 / 50 / 75 / 90% of the text
 //   chapter_finished  – reached the end of the text
+//   chapter_fold_opened – a shortened chapter (frontmatter `fold`) was opened at the "…".
+//                       auto: true when it was opened for them (resuming mid-chapter, find in page)
 //   chapter_read      – summary of the visit: how far, how long, how many words.
 //                       Sent whenever the page is hidden (app switch, tab close, navigation).
 //                       If the reader comes back and keeps reading, it's sent again with updated
@@ -33,7 +35,9 @@ export function initReading(
     const rect = prose.getBoundingClientRect();
     return rect.top < window.innerHeight / 2 && rect.bottom > 0;
   };
-  const wordsTotal = Number(article.dataset.words) || 0;
+  // A shortened chapter counts only the words on screen until its "…" is opened
+  const fold = prose.querySelector<HTMLDetailsElement>('details.fold');
+  let wordsTotal = Number(article.dataset.words) || 0;
   const readId = crypto.randomUUID?.() ?? String(Math.random()).slice(2);
   const base = {
     chapter: Number(article.dataset.chapter),
@@ -43,6 +47,7 @@ export function initReading(
     words_total: wordsTotal,
     read_id: readId,
     source,
+    ...(fold ? { folded: !fold.open } : {}),
   };
 
   let maxPct = 0; // 0..100, how much of the text has been on screen
@@ -121,6 +126,28 @@ export function initReading(
   // ---- resume where you left off ----
   // Position = where the top of the screen is in the chapter text, saved on the device.
   const saved = preview ? null : getProgress(base.lang, base.chapter);
+
+  // ---- shortened chapter ----
+  if (fold) {
+    let auto = false;
+    fold.addEventListener('toggle', () => {
+      if (!fold.open || !base.folded) return;
+      wordsTotal = Number(article.dataset.wordsFull) || wordsTotal;
+      Object.assign(base, { words_total: wordsTotal, folded: false });
+      track('chapter_fold_opened', { ...base, percent: maxPct, active_seconds: activeSeconds(), auto });
+      auto = false;
+      // the text just got longer: measure depth again from here (milestones already sent stay sent)
+      maxPct = 0;
+      onScroll();
+    });
+    // find in page can reach the hidden paragraphs; that opens it too
+    fold.addEventListener('beforematch', () => (auto = true));
+    // Saved positions are measured on the whole chapter, so someone coming back mid-chapter gets all of it
+    if (saved && !saved.finished && saved.pct >= 3) {
+      auto = true;
+      fold.open = true;
+    }
+  }
   const topPct = () => {
     const rect = prose.getBoundingClientRect();
     return rect.height > 0 ? Math.min(100, Math.max(0, (-rect.top / rect.height) * 100)) : 0;

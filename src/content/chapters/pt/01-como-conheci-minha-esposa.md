@@ -4,6 +4,10 @@ title: Como Conheci Minha Esposa
 excerpt: Desde que me mudei para o exterior, namorei principalmente na Colômbia e no Rio, quase sempre sem um idioma em comum. As pessoas costumam perguntar por que…
 published: 2026-11-04
 status: published
+fold:
+  start: 3
+  end: 1
+teaseNext: 2
 versions:
   - label: v1
     date: 2026-11-04
