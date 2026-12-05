@@ -50,6 +50,21 @@ export function wordCount(body = ''): number {
   return body.replace(/[*_#>`\\]/g, ' ').trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 }
 
+/** A chapter's rendered text split into its top-level blocks (<p>, <hr>, <blockquote>, …). */
+export function textBlocks(chapter: Chapter): string[] {
+  const html = chapter.rendered?.html ?? '';
+  const blocks: string[] = [];
+  // Chapter text is flat: paragraphs, scene breaks and the odd blockquote or heading, never nested in a div
+  const re = /<(p|blockquote|h[1-6]|ul|ol|pre|figure|table)\b[^>]*>[\s\S]*?<\/\1>|<hr\s*\/?>/gi;
+  for (const m of html.matchAll(re)) blocks.push(m[0]);
+  return blocks;
+}
+
+/** Words in a piece of rendered HTML. */
+export function htmlWordCount(html: string): number {
+  return wordCount(html.replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' '));
+}
+
 export function readingMinutes(body = ''): number {
   return Math.max(1, Math.round(wordCount(body) / 230));
 }

@@ -40,7 +40,7 @@ function fullText(trigger: HTMLElement, source: HTMLElement, url: string, book: 
   const heading = trigger.dataset.shareHeading;
   // Formatted: the text's own HTML, minus the site's classes, tracking attributes and controls
   const clone = source.cloneNode(true) as HTMLElement;
-  clone.querySelectorAll('button, script, style, svg, [hidden], [aria-hidden="true"]').forEach((n) => n.remove());
+  clone.querySelectorAll('button, script, style, svg, summary, [hidden], [aria-hidden="true"]').forEach((n) => n.remove());
   clone.querySelectorAll('*').forEach((n) => {
     const href = n.getAttribute('href');
     for (const attr of Array.from(n.attributes)) n.removeAttribute(attr.name);
@@ -52,9 +52,20 @@ function fullText(trigger: HTMLElement, source: HTMLElement, url: string, book: 
     clone.innerHTML +
     `<p>— ${esc(book)}: <a href="${esc(url)}">${esc(url)}</a></p>`;
   // Plain: what's on screen, one blank line between paragraphs
-  const body = source.innerText.replace(/\n{3,}/g, '\n\n').trim();
+  const body = plainText(source).replace(/\n{3,}/g, '\n\n').trim();
   const plain = [name, ...(heading ? [heading] : []), '', body, '', `— ${book}: ${url}`].join('\n');
   return { html, plain, words: body.split(/\s+/).filter(Boolean).length };
+}
+
+// innerText skips what isn't on screen, like the closed "…" of a shortened chapter (details.fold),
+// so the text is read paragraph by paragraph, and a hidden paragraph by its textContent.
+function plainText(source: HTMLElement): string {
+  if (!source.querySelector('details:not([open])')) return source.innerText;
+  return Array.from(source.children)
+    .flatMap((el) => (el.tagName === 'DETAILS' ? Array.from(el.children).filter((c) => c.tagName !== 'SUMMARY') : [el]))
+    .map((el) => (el as HTMLElement).innerText.trim() || (el.textContent ?? '').replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n\n');
 }
 
 async function copyRich(html: string, plain: string, near: Element): Promise<boolean> {

@@ -5,6 +5,9 @@ title: Mostly Harmless
 excerpt: No one said dating would be easy. That couldn't be more true when you're dating abroad and don't speak the language.
 published: 2026-11-04
 status: published
+fold:
+  start: 9
+  end: 3
 versions:
   - label: v2
     date: 2026-11-08

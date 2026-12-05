@@ -4,6 +4,10 @@ title: How I Met My Wife
 excerpt: Since moving abroad, I've dated mostly in Colombia and Rio, almost always with no shared language. People often ask why I prefer dating in South America. I…
 published: 2026-11-04
 status: published
+fold:
+  start: 4
+  end: 1
+teaseNext: 2
 versions:
   - label: v1
     date: 2026-11-04
